@@ -201,20 +201,24 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<!-- Firebase Web SDK. Add your Firebase project's Web App config below. -->
+<!-- Firebase Web SDK -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
   import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
   import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 
-  // Firebase Console > Project settings > General > Your apps > Web app config.
-  // NEVER put your ESP32 legacy database secret or any private credential in this HTML.
+  // ============================================================
+  // FIREBASE CONFIGURATION
+  // ============================================================
+  // 🚨 IMPORTANT: You must paste your actual Web API Key, Sender ID, and App ID below.
+  // Go to Firebase Console > Project Settings > General > Your Apps > Web App.
+  // If you do not add these, the dashboard will show "Setup required".
   const firebaseConfig = {
     apiKey: "YOUR_FIREBASE_WEB_API_KEY",
-    authDomain: "project-29b9f.firebaseapp.com",
-    databaseURL: "https://project-29b9f-default-rtdb.asia-southeast1.firebasedatabase.app/",
-    projectId: "project-29b9f,
-    storageBucket: "project-29b9f.appspot.com",
+    authDomain: "project-73c3c.firebaseapp.com",
+    databaseURL: "https://project-73c3c-default-rtdb.asia-southeast1.firebasedatabase.app/",
+    projectId: "project-73c3c",
+    storageBucket: "project-73c3c.appspot.com",
     messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
     appId: "YOUR_FIREBASE_APP_ID"
   };
@@ -239,40 +243,55 @@
   function safeText(value, fallback="--") {
     return value === undefined || value === null || value === "" ? fallback : String(value);
   }
+  
+  // ============================================================
+  // UPDATED TO MATCH ESP32 KEYS (/LiveData, /Prediction)
+  // ============================================================
   function updateSensor(data) {
     if (!data) return;
-    $("temperature").textContent = Number.isFinite(Number(data.Temperature)) ? Number(data.Temperature).toFixed(1) : "--";
-    $("humidity").textContent = Number.isFinite(Number(data.Humidity)) ? Number(data.Humidity).toFixed(0) : "--";
-    $("lastUpdated").textContent = safeText(data.UpdatedAt, "Data received");
+    $("temperature").textContent = Number.isFinite(Number(data.temperatureC)) ? Number(data.temperatureC).toFixed(1) : "--";
+    $("humidity").textContent = Number.isFinite(Number(data.humidityPct)) ? Number(data.humidityPct).toFixed(0) : "--";
+    $("lastUpdated").textContent = data.timestamp || "Data received";
   }
+
   function updateStatus(data) {
     if (!data) return;
-    const hv = safeText(data.HV_Status, "UNKNOWN").toUpperCase();
-    const relay = safeText(data.Relay, "UNKNOWN").toUpperCase();
-    const wifi = safeText(data.WiFi_Status, "UNKNOWN").toUpperCase();
-    $("hvStatus").textContent = hv;
-    $("relayStatus").textContent = relay;
-    $("wifiStatus").textContent = wifi;
-    $("protectionState").textContent = hv === "FAULT" ? "FAULT" : hv === "NORMAL" ? "NORMAL" : "--";
-    setPill("hvPill", hv, hv === "FAULT" ? "bad" : hv === "NORMAL" ? "ok" : "neutral");
-    setPill("relayPill", relay, relay === "TRIPPED" ? "bad" : relay === "NORMAL" ? "ok" : "neutral");
-    setPill("wifiPill", wifi, wifi === "CONNECTED" ? "ok" : wifi === "DISCONNECTED" ? "bad" : "neutral");
-    setPill("systemPill", hv === "FAULT" ? "FAULT DETECTED" : hv === "NORMAL" ? "SYSTEM NORMAL" : "STATUS UNKNOWN",
-      hv === "FAULT" ? "bad" : hv === "NORMAL" ? "ok" : "neutral");
+    // Map ESP32 keys: status, Relay/state
+    const systemStatus = safeText(data.status, "UNKNOWN").toUpperCase();
+    
+    $("hvStatus").textContent = systemStatus === "TRIPPED" ? "FAULT" : "NORMAL";
+    $("relayStatus").textContent = systemStatus === "TRIPPED" ? "TRIPPED" : "POWERED";
+    $("wifiStatus").textContent = "CONNECTED";
+    
+    $("protectionState").textContent = systemStatus === "TRIPPED" ? "FAULT" : "NORMAL";
+    
+    setPill("hvPill", systemStatus === "TRIPPED" ? "FAULT" : "NORMAL", systemStatus === "TRIPPED" ? "bad" : "ok");
+    setPill("relayPill", systemStatus === "TRIPPED" ? "TRIPPED" : "NORMAL", systemStatus === "TRIPPED" ? "bad" : "ok");
+    setPill("wifiPill", "CONNECTED", "ok");
+    setPill("systemPill", systemStatus === "TRIPPED" ? "FAULT DETECTED" : "SYSTEM NORMAL",
+      systemStatus === "TRIPPED" ? "bad" : "ok");
   }
+
   function normalizeFaults(data) {
     if (!data || typeof data !== "object") return [];
     return Object.entries(data)
       .filter(([key, value]) => key.startsWith("fault_") && value && typeof value === "object")
-      .map(([key, value]) => ({ key, ...value, faultID: value.faultID ?? key.replace("fault_", "") }))
+      .map(([key, value]) => {
+        return { 
+          key, 
+          ...value, 
+          faultID: value.faultID ?? key.replace("fault_", "") 
+        };
+      })
       .sort((a,b) => Number(b.faultID) - Number(a.faultID));
   }
+
   function renderFaults() {
     const query = $("searchInput").value.trim().toLowerCase();
     const status = $("statusFilter").value;
     const order = $("sortOrder").value;
     let rows = allFaults.filter(f => {
-      const haystack = [f.faultID, f.date, f.time, f.timestamp, f.reason, f.status].join(" ").toLowerCase();
+      const haystack = [f.faultID, f.timestamp, f.hvStatus].join(" ").toLowerCase();
       const statusMatch = status === "all" || String(f.hvStatus || "").toUpperCase() === status;
       return haystack.includes(query) && statusMatch;
     });
@@ -287,10 +306,9 @@
     }
     tbody.innerHTML = rows.map(f => {
       const fault = String(f.hvStatus || "FAULT").toUpperCase() === "FAULT";
-      const dateTime = f.timestamp || [f.date, f.time].filter(Boolean).join(" ");
       return `<tr>
         <td><span class="fault-id">#${escapeHtml(f.faultID)}</span></td>
-        <td>${escapeHtml(dateTime || "--")}</td>
+        <td>${escapeHtml(f.timestamp || "--")}</td>
         <td><span class="reason"><span class="reason-icon">ϟ</span>${escapeHtml(f.reason || f.status || "High Voltage Event")}</span></td>
         <td>${formatNumber(f.temperature, " °C")}</td>
         <td>${formatNumber(f.humidity, " %")}</td>
@@ -300,6 +318,7 @@
       </tr>`;
     }).join("");
   }
+
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   }
@@ -308,8 +327,8 @@
   }
   function exportCSV() {
     if (!allFaults.length) { toast("No fault records available to export."); return; }
-    const headers = ["Fault ID","Date","Time","Timestamp","Reason","Temperature","Humidity","HV Status","Relay Status","WiFi Status","Status","Uptime"];
-    const keys = ["faultID","date","time","timestamp","reason","temperature","humidity","hvStatus","relayStatus","wifiStatus","status","uptime"];
+    const headers = ["Fault ID","Timestamp","Reason","Temperature","Humidity","HV Status","Relay Status","WiFi Status"];
+    const keys = ["faultID","timestamp","reason","temperature","humidity","hvStatus","relayStatus","wifiStatus"];
     const quote = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
     const csv = [headers.map(quote).join(","), ...allFaults.map(f => keys.map(k => quote(f[k])).join(","))].join("\r\n");
     const blob = new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8;"});
@@ -319,6 +338,7 @@
     toast("Fault history exported as CSV.");
   }
 
+  // UI Listeners
   $("searchInput").addEventListener("input", renderFaults);
   $("statusFilter").addEventListener("change", renderFaults);
   $("sortOrder").addEventListener("change", renderFaults);
@@ -331,13 +351,14 @@
     } catch (err) { toast("Refresh failed: " + err.message); }
   });
 
+  // Init Firebase
   const configReady = firebaseConfig.apiKey !== "YOUR_FIREBASE_WEB_API_KEY"
-    && firebaseConfig.projectId !== "project-29b9f
+    && firebaseConfig.projectId !== "project-73c3c"
     && firebaseConfig.appId !== "YOUR_FIREBASE_APP_ID";
 
   if (!configReady) {
     setConnection(false, "Setup required");
-    toast("Add your Firebase Web App configuration in the HTML file.");
+    toast("Please add your Firebase Web API Key and App ID in the code.");
   } else {
     try {
       const app = initializeApp(firebaseConfig);
@@ -347,14 +368,20 @@
       setConnection(true, "Connected");
 
       onValue(ref(db, ".info/connected"), snap => setConnection(!!snap.val(), snap.val() ? "Connected" : "Reconnecting"));
-      onValue(ref(db, "SensorData"), snap => updateSensor(snap.val()), err => toast("Sensor read error: " + err.message));
-      onValue(ref(db, "SystemStatus"), snap => updateStatus(snap.val()), err => toast("Status read error: " + err.message));
+      
+      // Listen to paths exactly as your ESP32 sends them
+      onValue(ref(db, "LiveData"), snap => {
+        updateSensor(snap.val()); 
+        updateStatus(snap.val()); // Status is inside LiveData in your ESP32 code
+      }, err => toast("Sensor read error: " + err.message));
+      
       onValue(ref(db, "FaultLogs"), snap => {
         const value = snap.val() || {};
         allFaults = normalizeFaults(value);
         $("totalFaults").textContent = safeText(value.totalFaults, allFaults.length);
         renderFaults();
       }, err => toast("Fault log read error: " + err.message));
+      
     } catch (err) {
       setConnection(false, "Connection error");
       console.error(err);
