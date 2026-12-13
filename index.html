@@ -133,7 +133,7 @@
   .value small { font-size: 0.95rem; color: var(--text-2); font-weight: 500; margin-left: 4px; }
   .sub { font-size: 0.78rem; color: var(--text-2); margin-top: 6px; }
 
-  /* ============ NEW SENSOR TELEMETRY PANEL ============ */
+  /* ============ SENSOR TELEMETRY PANEL ============ */
   .telemetry-card { grid-column: span 8; display: flex; flex-direction: column; }
   .telemetry-body {
     display: flex; align-items: center; justify-content: space-around;
@@ -147,13 +147,13 @@
   .ring-progress {
     fill: none; stroke: var(--accent); stroke-width: 12;
     stroke-linecap: round; stroke-dasharray: 377; stroke-dashoffset: 377;
-    transition: stroke-dashoffset 0.6s ease;
+    transition: stroke-dashoffset 0.6s ease, stroke 0.6s ease;
   }
   .ring-text {
     position: absolute; inset: 0; display: flex;
     flex-direction: column; align-items: center; justify-content: center;
   }
-  .ring-text .num { font-family: 'JetBrains Mono', monospace; font-size: 1.8rem; font-weight: 800; line-height: 1; }
+  .ring-text .num { font-family: 'JetBrains Mono', monospace; font-size: 1.8rem; font-weight: 800; line-height: 1; color: var(--text-0); }
   .ring-text .unit { font-size: 0.75rem; color: var(--text-2); font-weight: 600; text-transform: uppercase; margin-top: 4px; }
 
   /* Progress Bars */
@@ -163,7 +163,6 @@
   .bar-header span:last-child { font-family: 'JetBrains Mono', monospace; color: var(--text-0); font-weight: 700; }
   .bar-track { height: 8px; background: var(--bg-3); border-radius: 999px; overflow: hidden; }
   .bar-fill { height: 100%; border-radius: 999px; transition: width 0.6s ease; }
-  .bar-fill.green { background: var(--green); box-shadow: 0 0 10px rgba(34,197,94,0.4); }
   .bar-fill.blue  { background: var(--accent); box-shadow: 0 0 10px rgba(79,140,255,0.4); }
   .bar-fill.yellow{ background: var(--yellow); box-shadow: 0 0 10px rgba(245,158,11,0.4); }
 
@@ -331,7 +330,7 @@
     <div class="sub">Raw ADC value</div>
   </div>
 
-  <!-- NEW: SENSOR TELEMETRY PANEL (Replaces Chart) -->
+  <!-- SENSOR TELEMETRY PANEL -->
   <div class="card telemetry-card">
     <h3><svg class="icon" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg> Environmental Telemetry</h3>
     
@@ -580,14 +579,14 @@ db.ref('/LiveData').on('value', (snap) => {
     else el.tempRing.style.stroke = 'var(--accent)';
   }
 
-  // 2. Humidity Bar (0% to 100%)
+  // 2. Humidity Bar (0% to 100%) — CORRECTED KEY: humidityPct
   if (d.humidityPct != null) {
     const h = Number(d.humidityPct);
     el.barHumVal.textContent = h.toFixed(0) + '%';
     el.barHum.style.width = Math.min(Math.max(h, 0), 100) + '%';
   }
 
-  // 3. Rain Bar (Inverted: 4095 is dry, 0 is wet. We want the bar to fill up when it rains)
+  // 3. Rain Bar (Inverted: 4095 is dry, 0 is wet. We want the bar to fill up when it rains) — CORRECTED KEY: rainRaw
   if (d.rainRaw != null) {
     const r = Number(d.rainRaw);
     el.barRainVal.textContent = r;
