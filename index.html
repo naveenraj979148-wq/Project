@@ -51,7 +51,7 @@
   }
   .brand h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.3px; }
   .brand p  { font-size: 0.8rem; color: var(--text-2); font-weight: 500; }
-  .status-bar { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .status-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .pill {
     display: inline-flex; align-items: center; gap: 8px;
     background: var(--bg-2); border: 1px solid var(--border);
@@ -132,9 +132,6 @@
 
   /* ============ STAT CARDS ============ */
   .stat { grid-column: span 3; }
-  .stat-hi  { border-color: rgba(239,68,68,0.4);  }
-  .stat-med { border-color: rgba(245,158,11,0.4); }
-  .stat-lo  { border-color: rgba(34,197,94,0.35); }
 
   /* ============ CHART ============ */
   .chart-card { grid-column: span 8; min-height: 340px; }
@@ -156,7 +153,7 @@
   .led-bulb.on-red    { background: var(--red);    border-color: var(--red);    box-shadow: 0 0 20px var(--red); }
   .led span { font-size: 0.72rem; color: var(--text-2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; }
 
-  /* ============ ALERT LOG ============ */
+  /* ============ EVENT LOG ============ */
   .log { max-height: 240px; overflow-y: auto; margin-top: 8px; }
   .log-item {
     display: flex; gap: 12px; padding: 10px 0;
@@ -167,6 +164,91 @@
   .log-item .time { color: var(--text-2); font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; white-space: nowrap; }
   .log-item .msg  { color: var(--text-1); }
   .empty { color: var(--text-2); font-size: 0.82rem; padding: 16px 0; text-align: center; }
+
+  /* ============ FAULT LOG TABLE ============ */
+  .fault-section { grid-column: span 12; }
+  .fault-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px; flex-wrap: wrap; gap: 12px;
+  }
+  .fault-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .fault-controls input, .fault-controls select {
+    background: var(--bg-3); border: 1px solid var(--border);
+    color: var(--text-0); padding: 8px 12px; border-radius: 8px;
+    font-family: inherit; font-size: 0.82rem; outline: none;
+  }
+  .fault-controls input:focus, .fault-controls select:focus {
+    border-color: var(--accent);
+  }
+  .fault-controls button {
+    background: var(--accent); border: none; color: #fff;
+    padding: 8px 16px; border-radius: 8px; font-weight: 600;
+    font-size: 0.82rem; cursor: pointer; transition: opacity 0.2s;
+  }
+  .fault-controls button:hover { opacity: 0.85; }
+  .fault-controls button.secondary {
+    background: var(--bg-3); color: var(--text-0); border: 1px solid var(--border);
+  }
+
+  .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+  table {
+    width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 1100px;
+  }
+  thead {
+    background: var(--bg-3);
+    position: sticky; top: 0; z-index: 2;
+  }
+  th {
+    text-align: left; padding: 12px 14px;
+    font-weight: 700; font-size: 0.72rem;
+    text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--text-1); white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer; user-select: none;
+    transition: background 0.15s;
+  }
+  th:hover { background: var(--bg-2); }
+  th.sortable::after { content: ' ⇅'; opacity: 0.4; font-size: 0.85em; }
+  th.sorted-asc::after  { content: ' ▲'; opacity: 1; color: var(--accent); }
+  th.sorted-desc::after { content: ' ▼'; opacity: 1; color: var(--accent); }
+
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(42,54,96,0.6);
+    color: var(--text-1); white-space: nowrap;
+  }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: rgba(79,140,255,0.06); }
+  tbody tr:last-child td { border-bottom: none; }
+
+  td.mono { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--text-0); }
+  td.id   { color: var(--accent); font-weight: 700; }
+
+  .chip {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .chip-green  { background: rgba(34,197,94,0.15);  color: var(--green);  }
+  .chip-yellow { background: rgba(245,158,11,0.15); color: var(--yellow); }
+  .chip-red    { background: rgba(239,68,68,0.15);  color: var(--red);    }
+  .chip-muted  { background: rgba(111,124,168,0.15); color: var(--text-1); }
+
+  .fault-summary {
+    display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  .summary-item {
+    background: var(--bg-3); padding: 10px 16px; border-radius: 10px;
+    border: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .summary-item .lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-2); font-weight: 600; }
+  .summary-item .num { font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; font-weight: 700; color: var(--text-0); }
+
+  .table-empty {
+    text-align: center; padding: 40px 20px;
+    color: var(--text-2); font-size: 0.88rem;
+  }
 
   /* ============ FOOTER ============ */
   footer {
@@ -218,18 +300,14 @@
   <!-- RISK BANNER -->
   <div class="card" id="riskBanner">
     <div class="risk-info">
-      <div class="risk-gauge" id="riskGauge">
-        <span id="riskScore">--</span>
-      </div>
+      <div class="risk-gauge" id="riskGauge"><span id="riskScore">--</span></div>
       <div>
         <div class="label">Lightning Risk Level</div>
         <div class="level" id="riskLevel">Awaiting data…</div>
         <div class="desc" id="riskDesc">Reading AI prediction from device…</div>
       </div>
     </div>
-    <div id="riskBadgeWrap">
-      <span class="risk-badge badge-muted" id="riskBadge">OFFLINE</span>
-    </div>
+    <div><span class="risk-badge badge-muted" id="riskBadge">OFFLINE</span></div>
   </div>
 
   <!-- STATS -->
@@ -238,23 +316,20 @@
     <div class="value"><span id="temp">--</span><small>°C</small></div>
     <div class="sub" id="tempSub">DHT11 sensor</div>
   </div>
-
   <div class="card stat">
     <h3><span class="icon">💧</span> Humidity</h3>
     <div class="value"><span id="hum">--</span><small>%</small></div>
     <div class="sub" id="humSub">DHT11 sensor</div>
   </div>
-
   <div class="card stat">
     <h3><span class="icon">🌧️</span> Rain Level</h3>
     <div class="value"><span id="rain">--</span></div>
-    <div class="sub" id="rainSub">Raw ADC value (0–4095)</div>
+    <div class="sub">Raw ADC (0–4095)</div>
   </div>
-
   <div class="card stat">
     <h3><span class="icon">🔆</span> Light (LDR)</h3>
     <div class="value"><span id="ldr">--</span></div>
-    <div class="sub" id="ldrSub">Raw ADC value</div>
+    <div class="sub">Raw ADC value</div>
   </div>
 
   <!-- CHART -->
@@ -265,8 +340,6 @@
 
   <!-- SIDE PANEL -->
   <div class="side">
-
-    <!-- RELAY + LEDS -->
     <div class="card">
       <h3><span class="icon">🔌</span> Power &amp; Indicators</h3>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -284,15 +357,63 @@
       </div>
     </div>
 
-    <!-- EVENT LOG -->
     <div class="card">
       <h3><span class="icon">📋</span> Recent Events</h3>
       <div class="log" id="eventLog">
         <div class="empty">No events yet</div>
       </div>
     </div>
-
   </div>
+
+  <!-- ============ FAULT LOG (FULL DETAILS) ============ -->
+  <div class="card fault-section">
+    <div class="fault-header">
+      <h3 style="margin:0;"><span class="icon">🗂️</span> Fault Log — Full Records</h3>
+      <div class="fault-controls">
+        <input type="text" id="faultSearch" placeholder="🔍 Search by ID, status, risk…" style="min-width:220px;">
+        <select id="riskFilter">
+          <option value="">All risk levels</option>
+          <option value="HIGH">HIGH only</option>
+          <option value="MEDIUM">MEDIUM only</option>
+          <option value="LOW">LOW only</option>
+        </select>
+        <button class="secondary" id="refreshBtn">↻ Refresh</button>
+        <button id="exportBtn">⬇ Export CSV</button>
+      </div>
+    </div>
+
+    <div class="fault-summary">
+      <div class="summary-item"><span class="lbl">Total faults</span><span class="num" id="sumTotal">0</span></div>
+      <div class="summary-item"><span class="lbl">HIGH risk faults</span><span class="num" id="sumHigh">0</span></div>
+      <div class="summary-item"><span class="lbl">Avg temp @ fault</span><span class="num" id="sumTemp">--</span></div>
+      <div class="summary-item"><span class="lbl">Avg humidity @ fault</span><span class="num" id="sumHum">--</span></div>
+      <div class="summary-item"><span class="lbl">Last fault</span><span class="num" id="sumLast">--</span></div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="faultTable">
+        <thead>
+          <tr>
+            <th class="sortable" data-key="faultID">ID</th>
+            <th class="sortable" data-key="timestamp">Timestamp</th>
+            <th class="sortable" data-key="riskAtFault">Risk @ Fault</th>
+            <th class="sortable" data-key="temperature">Temp (°C)</th>
+            <th class="sortable" data-key="humidity">Humidity (%)</th>
+            <th class="sortable" data-key="ldrRaw">LDR</th>
+            <th class="sortable" data-key="rainRaw">Rain</th>
+            <th class="sortable" data-key="hvStatus">HV Status</th>
+            <th class="sortable" data-key="relayStatus">Relay</th>
+            <th class="sortable" data-key="wifiStatus">WiFi</th>
+            <th class="sortable" data-key="uptimeSeconds">Uptime (s)</th>
+          </tr>
+        </thead>
+        <tbody id="faultTbody">
+          <tr><td colspan="11" class="table-empty">Loading fault records…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
 </div>
 
 <!-- ================= FOOTER ================= -->
@@ -327,7 +448,11 @@ const el = {
   ledGreen: $('ledGreen'), ledYellow: $('ledYellow'), ledRed: $('ledRed'),
   statusText: $('statusText'), faultCount: $('faultCount'),
   eventLog: $('eventLog'),
-  lastUpdate: $('lastUpdate')
+  lastUpdate: $('lastUpdate'),
+  // fault table
+  faultTbody: $('faultTbody'), faultSearch: $('faultSearch'), riskFilter: $('riskFilter'),
+  sumTotal: $('sumTotal'), sumHigh: $('sumHigh'),
+  sumTemp: $('sumTemp'), sumHum: $('sumHum'), sumLast: $('sumLast')
 };
 
 /* ============================================================
@@ -348,30 +473,15 @@ db.ref('.info/connected').on('value', (snap) => {
 });
 
 /* ============================================================
-   RISK LEVEL → COLORS / DESCRIPTIONS
+   RISK LEVEL META
 ============================================================ */
 const RISK = {
-  LOW: {
-    color: 'var(--green)',
-    deg: 360,
-    badge: 'badge-green',
-    desc: 'Conditions are normal. No imminent lightning threat detected.',
-    gaugeText: 'LOW'
-  },
-  MEDIUM: {
-    color: 'var(--yellow)',
-    deg: 220,
-    badge: 'badge-yellow',
-    desc: 'Elevated risk. Monitor conditions and keep sensitive equipment ready to disconnect.',
-    gaugeText: 'MED'
-  },
-  HIGH: {
-    color: 'var(--red)',
-    deg: 60,
-    badge: 'badge-red',
-    desc: 'High lightning probability! Load has been isolated. Disconnect sensitive devices immediately.',
-    gaugeText: 'HIGH'
-  }
+  LOW:    { color: 'var(--green)',  deg: 360, badge: 'badge-green',
+            desc: 'Conditions are normal. No imminent lightning threat detected.' },
+  MEDIUM: { color: 'var(--yellow)', deg: 220, badge: 'badge-yellow',
+            desc: 'Elevated risk. Monitor conditions and keep sensitive equipment ready to disconnect.' },
+  HIGH:   { color: 'var(--red)',    deg: 60,  badge: 'badge-red',
+            desc: 'High lightning probability! Load has been isolated. Disconnect sensitive devices immediately.' }
 };
 
 let lastRiskKey = null;
@@ -379,20 +489,15 @@ let lastRiskKey = null;
 function applyRisk(level, score) {
   const key = (level || 'LOW').toUpperCase();
   const meta = RISK[key] || RISK.LOW;
-
-  // gauge
   el.riskGauge.style.background =
     `conic-gradient(${meta.color} 0deg ${meta.deg}deg, #2a3350 ${meta.deg}deg 360deg)`;
   el.riskScore.textContent = score ?? '--';
   el.riskLevel.textContent = key + ' RISK';
   el.riskLevel.style.color = meta.color;
   el.riskDesc.textContent = meta.desc;
-
-  // badge
   el.riskBadge.className = 'risk-badge ' + meta.badge;
   el.riskBadge.textContent = key === 'HIGH' ? '⚠ IMMEDIATE ACTION' : key + ' RISK';
 
-  // log transition
   if (lastRiskKey && lastRiskKey !== key) {
     pushEvent(`Risk changed: ${lastRiskKey} → ${key}`);
   }
@@ -411,32 +516,22 @@ db.ref('/LiveData').on('value', (snap) => {
   el.rain.textContent = d.rainRaw ?? '--';
   el.ldr.textContent  = d.ldrRaw ?? '--';
   el.faultCount.textContent = d.faultsSinceBoot ?? 0;
-
   el.tempSub.textContent = d.dhtOK ? 'DHT11 • OK' : 'DHT11 • error';
   el.tempSub.style.color = d.dhtOK ? 'var(--text-2)' : 'var(--red)';
 
-  // device heartbeat
   lastDeviceStamp = Date.now();
   el.devDot.className = 'dot on';
   el.devStatus.textContent = 'Device online';
-
   el.lastUpdate.textContent = new Date().toLocaleTimeString();
 
-  // push to chart
   chartPush(d.temperatureC, d.humidityPct);
 });
 
-/* ============================================================
-   PREDICTION
-============================================================ */
 db.ref('/Prediction').on('value', (snap) => {
   const p = snap.val() || {};
   applyRisk(p.riskLevel, p.score);
 });
 
-/* ============================================================
-   RELAY + INDICATORS
-============================================================ */
 db.ref('/Relay/state').on('value', (snap) => {
   const s = snap.val() || '--';
   el.relayBadge.textContent = s === 'ON' ? 'POWERED' : 'ISOLATED';
@@ -459,17 +554,14 @@ db.ref('/Indicators/activeLED').on('value', (snap) => {
 });
 
 /* ============================================================
-   EVENT LOG (in-memory + persisted from faults)
+   EVENT LOG
 ============================================================ */
 const events = [];
-
-function pushEvent(msg, timeStr) {
-  const t = timeStr || new Date().toLocaleTimeString();
-  events.unshift({ t, msg });
+function pushEvent(msg) {
+  events.unshift({ t: new Date().toLocaleTimeString(), msg });
   if (events.length > 30) events.pop();
   renderEvents();
 }
-
 function renderEvents() {
   if (!events.length) {
     el.eventLog.innerHTML = '<div class="empty">No events yet</div>';
@@ -482,36 +574,193 @@ function renderEvents() {
     </div>`).join('');
 }
 
-// historical faults
-let firstFaultLoad = true;
+/* ============================================================
+   FAULT LOG — FULL RECORDS
+============================================================ */
+let allFaults = [];          // raw array of fault objects
+let sortKey = 'faultID';
+let sortAsc = false;
+
 db.ref('/FaultLogs').on('value', (snap) => {
   const val = snap.val() || {};
-  if (firstFaultLoad) {
-    Object.keys(val)
-      .filter(k => k.startsWith('fault_'))
-      .sort((a,b)=> parseInt(a.split('_')[1]) - parseInt(b.split('_')[1]))
-      .slice(-10)
-      .forEach(k => {
-        const f = val[k];
-        if (f?.timestamp) pushEvent(`Fault #${f.faultID} @ ${f.timestamp}`);
-      });
-    firstFaultLoad = false;
-  }
+  const arr = [];
+
+  Object.keys(val).forEach(key => {
+    if (key.startsWith('fault_')) {
+      const f = val[key];
+      if (f && typeof f === 'object') {
+        arr.push({
+          faultID:       f.faultID ?? parseInt(key.split('_')[1]) ?? 0,
+          timestamp:     f.timestamp || '--',
+          riskAtFault:   (f.riskAtFault || 'LOW').toUpperCase(),
+          temperature:   f.temperature ?? null,
+          humidity:      f.humidity ?? null,
+          ldrRaw:        f.ldrRaw ?? null,
+          rainRaw:       f.rainRaw ?? null,
+          hvStatus:      f.hvStatus || '--',
+          relayStatus:   f.relayStatus || '--',
+          wifiStatus:    f.wifiStatus || '--',
+          uptimeSeconds: f.uptimeSeconds ?? null
+        });
+      }
+    }
+  });
+
+  allFaults = arr;
+  renderFaultTable();
+  renderFaultSummary();
 });
 
-db.ref('/Alerts/latest').on('value', (snap) => {
-  const a = snap.val();
-  if (a?.timestamp) pushEvent(`⚡ HIGH RISK alert — score ${a.score}`);
+/* ---- Rendering ---- */
+function renderFaultTable() {
+  const search = (el.faultSearch.value || '').trim().toLowerCase();
+  const riskF  = el.riskFilter.value;
+
+  let rows = allFaults.filter(f => {
+    if (riskF && f.riskAtFault !== riskF) return false;
+    if (!search) return true;
+    const hay = [
+      f.faultID, f.timestamp, f.riskAtFault, f.hvStatus,
+      f.relayStatus, f.wifiStatus, f.temperature, f.humidity
+    ].join(' ').toLowerCase();
+    return hay.includes(search);
+  });
+
+  // sort
+  rows.sort((a, b) => {
+    let va = a[sortKey], vb = b[sortKey];
+    if (sortKey === 'faultID' || sortKey === 'uptimeSeconds' ||
+        sortKey === 'temperature' || sortKey === 'humidity' ||
+        sortKey === 'ldrRaw' || sortKey === 'rainRaw') {
+      va = Number(va) || 0; vb = Number(vb) || 0;
+    } else {
+      va = String(va); vb = String(vb);
+    }
+    if (va < vb) return sortAsc ? -1 : 1;
+    if (va > vb) return sortAsc ? 1 : -1;
+    return 0;
+  });
+
+  if (!rows.length) {
+    el.faultTbody.innerHTML =
+      `<tr><td colspan="11" class="table-empty">No fault records match your filters.</td></tr>`;
+    return;
+  }
+
+  el.faultTbody.innerHTML = rows.map(f => `
+    <tr>
+      <td class="id mono">#${f.faultID}</td>
+      <td class="mono">${f.timestamp}</td>
+      <td>${riskChip(f.riskAtFault)}</td>
+      <td class="mono">${fmt(f.temperature, 1)}</td>
+      <td class="mono">${fmt(f.humidity, 0)}</td>
+      <td class="mono">${f.ldrRaw ?? '--'}</td>
+      <td class="mono">${f.rainRaw ?? '--'}</td>
+      <td>${statusChip(f.hvStatus)}</td>
+      <td>${statusChip(f.relayStatus)}</td>
+      <td>${wifiChip(f.wifiStatus)}</td>
+      <td class="mono">${f.uptimeSeconds ?? '--'}</td>
+    </tr>
+  `).join('');
+}
+
+function riskChip(r) {
+  const k = (r || 'LOW').toUpperCase();
+  const cls = k === 'HIGH' ? 'chip-red' : k === 'MEDIUM' ? 'chip-yellow' : 'chip-green';
+  return `<span class="chip ${cls}">${k}</span>`;
+}
+function statusChip(s) {
+  const k = (s || '').toUpperCase();
+  if (k === 'FAULT' || k === 'TRIPPED') return `<span class="chip chip-red">${k}</span>`;
+  if (k === 'NORMAL' || k === 'ON')     return `<span class="chip chip-green">${k}</span>`;
+  return `<span class="chip chip-muted">${s || '--'}</span>`;
+}
+function wifiChip(s) {
+  const k = (s || '').toUpperCase();
+  return k === 'CONNECTED'
+    ? `<span class="chip chip-green">CONN</span>`
+    : `<span class="chip chip-red">DISC</span>`;
+}
+
+/* ---- Summary metrics ---- */
+function renderFaultSummary() {
+  el.sumTotal.textContent = allFaults.length;
+  el.sumHigh.textContent  = allFaults.filter(f => f.riskAtFault === 'HIGH').length;
+
+  const temps = allFaults.map(f => f.temperature).filter(v => v != null);
+  const hums  = allFaults.map(f => f.humidity).filter(v => v != null);
+
+  el.sumTemp.textContent = temps.length
+    ? (temps.reduce((a,b) => a + Number(b), 0) / temps.length).toFixed(1) + '°C'
+    : '--';
+  el.sumHum.textContent = hums.length
+    ? (hums.reduce((a,b) => a + Number(b), 0) / hums.length).toFixed(0) + '%'
+    : '--';
+
+  const latest = [...allFaults].sort((a,b) => Number(b.faultID) - Number(a.faultID))[0];
+  el.sumLast.textContent = latest ? latest.timestamp : '--';
+}
+
+/* ---- Sorting ---- */
+document.querySelectorAll('#faultTable th.sortable').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.key;
+    if (sortKey === key) {
+      sortAsc = !sortAsc;
+    } else {
+      sortKey = key;
+      sortAsc = true;
+    }
+    document.querySelectorAll('#faultTable th').forEach(t => {
+      t.classList.remove('sorted-asc', 'sorted-desc');
+    });
+    th.classList.add(sortAsc ? 'sorted-asc' : 'sorted-desc');
+    renderFaultTable();
+  });
+});
+
+/* ---- Filters ---- */
+el.faultSearch.addEventListener('input', renderFaultTable);
+el.riskFilter.addEventListener('change', renderFaultTable);
+
+/* ---- Refresh ---- */
+$('refreshBtn').addEventListener('click', () => {
+  db.ref('/FaultLogs').once('value').then(snap => {
+    // Will auto re-render via the on('value') listener — no-op, but forces re-sync
+    pushEvent('Manual refresh from Firebase');
+  });
+});
+
+/* ---- Export CSV ---- */
+$('exportBtn').addEventListener('click', () => {
+  if (!allFaults.length) {
+    alert('No fault records to export.');
+    return;
+  }
+  const headers = [
+    'faultID','timestamp','riskAtFault','temperature','humidity',
+    'ldrRaw','rainRaw','hvStatus','relayStatus','wifiStatus','uptimeSeconds'
+  ];
+  const rows = [headers.join(',')].concat(
+    allFaults.map(f => headers.map(h => {
+      const v = f[h] ?? '';
+      const s = String(v).replace(/"/g, '""');
+      return /[",\n]/.test(s) ? `"${s}"` : s;
+    }).join(','))
+  );
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `lightning_guard_faults_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
 });
 
 /* ============================================================
    CHART.JS — Live Trends
 ============================================================ */
 const MAX_POINTS = 30;
-const labels = [];
-const tempData = [];
-const humData  = [];
-
+const labels = [], tempData = [], humData = [];
 const ctx = document.getElementById('trendChart').getContext('2d');
 Chart.defaults.color = '#a9b4d6';
 Chart.defaults.font.family = "'Inter', sans-serif";
@@ -521,45 +770,22 @@ const chart = new Chart(ctx, {
   data: {
     labels,
     datasets: [
-      {
-        label: 'Temperature (°C)',
-        data: tempData,
-        borderColor: '#4f8cff',
-        backgroundColor: 'rgba(79,140,255,0.15)',
-        tension: 0.35,
-        fill: true,
-        pointRadius: 0,
-        borderWidth: 2
-      },
-      {
-        label: 'Humidity (%)',
-        data: humData,
-        borderColor: '#22c55e',
-        backgroundColor: 'rgba(34,197,94,0.12)',
-        tension: 0.35,
-        fill: true,
-        pointRadius: 0,
-        borderWidth: 2
-      }
+      { label: 'Temperature (°C)', data: tempData,
+        borderColor: '#4f8cff', backgroundColor: 'rgba(79,140,255,0.15)',
+        tension: 0.35, fill: true, pointRadius: 0, borderWidth: 2 },
+      { label: 'Humidity (%)', data: humData,
+        borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.12)',
+        tension: 0.35, fill: true, pointRadius: 0, borderWidth: 2 }
     ]
   },
   options: {
-    responsive: true,
-    maintainAspectRatio: false,
+    responsive: true, maintainAspectRatio: false,
     animation: { duration: 400 },
     interaction: { intersect: false, mode: 'index' },
     plugins: {
-      legend: {
-        labels: { boxWidth: 12, boxHeight: 12, padding: 16, font: { size: 12, weight: '600' } }
-      },
-      tooltip: {
-        backgroundColor: '#121a2e',
-        borderColor: '#2a3660',
-        borderWidth: 1,
-        padding: 10,
-        titleFont: { size: 12 },
-        bodyFont: { size: 12 }
-      }
+      legend: { labels: { boxWidth: 12, boxHeight: 12, padding: 16, font: { size: 12, weight: '600' } } },
+      tooltip: { backgroundColor: '#121a2e', borderColor: '#2a3660', borderWidth: 1,
+                 padding: 10, titleFont: { size: 12 }, bodyFont: { size: 12 } }
     },
     scales: {
       x: { grid: { color: 'rgba(42,54,96,0.4)' }, ticks: { maxTicksLimit: 6, font: { size: 10 } } },
@@ -571,22 +797,17 @@ const chart = new Chart(ctx, {
 function chartPush(t, h) {
   if (t == null || h == null) return;
   const label = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' });
-  labels.push(label);
-  tempData.push(Number(t));
-  humData.push(Number(h));
-  while (labels.length > MAX_POINTS) {
-    labels.shift(); tempData.shift(); humData.shift();
-  }
+  labels.push(label); tempData.push(Number(t)); humData.push(Number(h));
+  while (labels.length > MAX_POINTS) { labels.shift(); tempData.shift(); humData.shift(); }
   chart.update('none');
 }
 
 /* ============================================================
-   STALE DEVICE DETECTION (no update for 15 s)
+   STALE DEVICE DETECTION
 ============================================================ */
 setInterval(() => {
   if (!lastDeviceStamp) return;
-  const stale = Date.now() - lastDeviceStamp > 15000;
-  if (stale) {
+  if (Date.now() - lastDeviceStamp > 15000) {
     el.devDot.className = 'dot off';
     el.devStatus.textContent = 'Device offline';
   }
