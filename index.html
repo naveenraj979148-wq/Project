@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --bg:#f3f6fb; --surface:#fff; --surface-2:#f8fafc; --ink:#172033;
@@ -65,11 +66,18 @@
     .pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:7px 10px;font-size:10px;font-weight:800;letter-spacing:.35px;white-space:nowrap}
     .pill.ok{background:var(--green-soft);color:var(--green)} .pill.bad{background:var(--red-soft);color:var(--red)}
     .pill.warn{background:var(--amber-soft);color:var(--amber)} .pill.neutral{background:#eef2f7;color:#65748a}
+    
+    /* Layout for Chart + Table */
+    .bottom-layout { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 15px; }
+    
+    .chart-card { padding: 20px; display: flex; flex-direction: column; }
+    .chart-wrap { position: relative; height: 280px; width: 100%; flex: 1; }
+    
     .log-card{overflow:hidden}
     .toolbar{padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
     .toolbar-left,.toolbar-right{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
     .search{position:relative}
-    .search input{width:230px;padding:10px 12px 10px 34px;border:1px solid var(--line);border-radius:10px;background:#fff;outline:none;font-size:11px}
+    .search input{width:200px;padding:10px 12px 10px 34px;border:1px solid var(--line);border-radius:10px;background:#fff;outline:none;font-size:11px}
     .search input:focus,select:focus{border-color:#9bb2ff;box-shadow:0 0 0 3px #3867e815}
     .search span{position:absolute;left:12px;top:8px;color:#8995a8}
     select{padding:10px 30px 10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#46536a;font-size:11px;outline:none}
@@ -91,8 +99,21 @@
     .notice strong{color:#725116}
     .toast{position:fixed;right:22px;bottom:22px;background:#172033;color:#fff;padding:12px 16px;border-radius:11px;font-size:12px;box-shadow:var(--shadow);display:none;z-index:10}
     .toast.show{display:block}
-    @media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.app{grid-template-columns:210px minmax(0,1fr)}main{padding:25px 22px}}
-    @media(max-width:760px){.app{display:block}aside{min-height:auto;padding:15px 17px}.brand{padding:0}.brand-sub,.nav-label,.nav-item,.side-bottom{display:none}main{padding:23px 15px 35px}.topbar{flex-direction:column}.top-actions{width:100%;justify-content:space-between}.status-grid{grid-template-columns:1fr}.grid{gap:10px}.metric{padding:15px;min-height:130px}.toolbar{align-items:stretch}.toolbar-left,.toolbar-right{width:100%}.search,.search input{width:100%}.toolbar-right select{flex:1}.updated{text-align:left}}
+    
+    @media(max-width:1100px){
+      .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .app{grid-template-columns:210px minmax(0,1fr)}
+      main{padding:25px 22px}
+      .bottom-layout{grid-template-columns:1fr}
+    }
+    @media(max-width:760px){
+      .app{display:block}aside{min-height:auto;padding:15px 17px}.brand{padding:0}
+      .brand-sub,.nav-label,.nav-item,.side-bottom{display:none}
+      main{padding:23px 15px 35px}.topbar{flex-direction:column}.top-actions{width:100%;justify-content:space-between}
+      .status-grid{grid-template-columns:1fr}.grid{gap:10px}.metric{padding:15px;min-height:130px}
+      .toolbar{align-items:stretch}.toolbar-left,.toolbar-right{width:100%}.search,.search input{width:100%}.toolbar-right select{flex:1}
+      .updated{text-align:left}
+    }
     @media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.metric-value{font-size:23px}.connection{padding:9px}.metric{min-height:125px}}
   </style>
 </head>
@@ -171,30 +192,46 @@
       </article>
     </section>
 
-    <div class="section-heading">
-      <div><h2>Fault event history</h2><div class="section-caption">A timestamped record of detected high-voltage events</div></div>
-      <span class="pill neutral" id="logCount">0 RECORDS</span>
+    <!-- SPLIT LAYOUT: Chart on left, Table on right -->
+    <div class="bottom-layout">
+      
+      <!-- Live Chart -->
+      <section class="card chart-card">
+        <div class="section-heading" style="margin-top:0;">
+          <div><h2>Environmental Trends</h2><div class="section-caption">Live temperature & humidity</div></div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="liveChart"></canvas>
+        </div>
+      </section>
+
+      <!-- Fault Log -->
+      <section class="card log-card">
+        <div class="section-heading" style="margin-top:0; padding: 16px 18px; border-bottom: 1px solid var(--line); margin-bottom: 0;">
+          <div><h2>Fault event history</h2><div class="section-caption">A timestamped record of detected events</div></div>
+          <span class="pill neutral" id="logCount">0 RECORDS</span>
+        </div>
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search fault ID, reason…" /></div>
+            <select id="statusFilter" aria-label="Filter by status"><option value="all">All statuses</option><option value="FAULT">Fault</option><option value="NORMAL">Normal</option></select>
+          </div>
+          <div class="toolbar-right">
+            <select id="sortOrder" aria-label="Sort order"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+            <button class="btn btn-light" id="refreshBtn" type="button">↻ Refresh</button>
+            <button class="btn btn-primary" id="exportBtn" type="button">↓ Export CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Fault ID</th><th>Date &amp; Time</th><th>Event / Reason</th><th>Temperature</th><th>Humidity</th><th>HV status</th><th>Relay</th><th>Wi-Fi</th></tr></thead>
+            <tbody id="faultTable"><tr><td colspan="8"><div class="empty"><strong>Waiting for fault records</strong>Connect Firebase to load event history.</div></td></tr></tbody>
+          </table>
+        </div>
+        <div class="table-footer"><span id="showingText">Showing 0 records</span><span>Live data · Firebase</span></div>
+      </section>
+
     </div>
-    <section class="card log-card">
-      <div class="toolbar">
-        <div class="toolbar-left">
-          <div class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search fault ID, reason, date…" /></div>
-          <select id="statusFilter" aria-label="Filter by status"><option value="all">All statuses</option><option value="FAULT">Fault</option><option value="NORMAL">Normal</option></select>
-        </div>
-        <div class="toolbar-right">
-          <select id="sortOrder" aria-label="Sort order"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
-          <button class="btn btn-light" id="refreshBtn" type="button">↻ Refresh</button>
-          <button class="btn btn-primary" id="exportBtn" type="button">↓ Export CSV</button>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Fault ID</th><th>Date &amp; Time</th><th>Event / Reason</th><th>Temperature</th><th>Humidity</th><th>HV status</th><th>Relay</th><th>Wi-Fi</th></tr></thead>
-          <tbody id="faultTable"><tr><td colspan="8"><div class="empty"><strong>Waiting for fault records</strong>Connect Firebase to load event history.</div></td></tr></tbody>
-        </table>
-      </div>
-      <div class="table-footer"><span id="showingText">Showing 0 records</span><span>Live data · Firebase Realtime Database</span></div>
-    </section>
 
     <div class="notice"><strong>Prototype safety notice:</strong> This dashboard displays the status reported by your ESP32; it is not a certified lightning-protection or safety-control system. Your firmware currently enables a 2-second automatic recovery test mode. Do not use timed reclosure on real high-voltage equipment.</div>
   </main>
@@ -203,12 +240,10 @@
 
 <!-- Firebase Web SDK -->
 <script type="module">
-  // Use the specific imports for Database and Auth
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
   import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
   import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 
-  // Your web app's Firebase configuration
   const firebaseConfig = {
     apiKey: "AIzaSyBaifmN2Id6vl-mI_8ti3aYs-nLy0X5_EM",
     authDomain: "project-73c3c.firebaseapp.com",
@@ -222,6 +257,52 @@
   const $ = (id) => document.getElementById(id);
   let db;
   let allFaults = [];
+
+  // Chart.js Setup
+  Chart.defaults.font.family = "'DM Sans', sans-serif";
+  Chart.defaults.color = '#718096';
+  
+  const MAX_POINTS = 30;
+  const chartLabels = [];
+  const tempData = [];
+  const humData = [];
+  const ctx = document.getElementById('liveChart').getContext('2d');
+
+  const liveChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: chartLabels,
+      datasets: [
+        {
+          label: 'Temp (°C)',
+          data: tempData,
+          borderColor: '#c78516',
+          backgroundColor: 'rgba(199, 133, 22, 0.1)',
+          tension: 0.35, fill: true, pointRadius: 0, borderWidth: 2
+        },
+        {
+          label: 'Humidity (%)',
+          data: humData,
+          borderColor: '#3867e8',
+          backgroundColor: 'rgba(56, 103, 232, 0.1)',
+          tension: 0.35, fill: true, pointRadius: 0, borderWidth: 2
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, font: { size: 10, weight: 'bold' } } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 5, font: { size: 9 } } },
+        y: { min: 0, max: 100, grid: { color: '#eff2f6' }, ticks: { font: { size: 9 } } }
+      }
+    }
+  });
 
   function toast(message) {
     const el = $("toast"); el.textContent = message; el.classList.add("show");
@@ -243,30 +324,43 @@
     return value === undefined || value === null || value === "" ? fallback : String(value);
   }
   
-  // Map ESP32 Firebase keys to UI elements
   function updateSensor(data) {
     if (!data) return;
-    $("temperature").textContent = Number.isFinite(Number(data.temperatureC)) ? Number(data.temperatureC).toFixed(1) : "--";
-    $("humidity").textContent = Number.isFinite(Number(data.humidityPct)) ? Number(data.humidityPct).toFixed(0) : "--";
+    
+    const t = Number.isFinite(Number(data.temperatureC)) ? Number(data.temperatureC) : null;
+    const h = Number.isFinite(Number(data.humidityPct)) ? Number(data.humidityPct) : null;
+
+    $("temperature").textContent = t !== null ? t.toFixed(1) : "--";
+    $("humidity").textContent = h !== null ? h.toFixed(0) : "--";
     $("lastUpdated").textContent = new Date().toLocaleTimeString();
+
+    // Push to Chart
+    if (t !== null && h !== null) {
+      const timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      chartLabels.push(timeLabel);
+      tempData.push(t);
+      humData.push(h);
+      
+      while (chartLabels.length > MAX_POINTS) {
+        chartLabels.shift(); tempData.shift(); humData.shift();
+      }
+      liveChart.update('none');
+    }
   }
 
   function updateStatus(data) {
     if (!data) return;
-    // Map ESP32 keys: status, Relay/state
     const systemStatus = safeText(data.status, "UNKNOWN").toUpperCase();
     
     $("hvStatus").textContent = systemStatus === "TRIPPED" ? "FAULT" : "NORMAL";
     $("relayStatus").textContent = systemStatus === "TRIPPED" ? "TRIPPED" : "POWERED";
     $("wifiStatus").textContent = "CONNECTED";
-    
     $("protectionState").textContent = systemStatus === "TRIPPED" ? "FAULT" : "NORMAL";
     
     setPill("hvPill", systemStatus === "TRIPPED" ? "FAULT" : "NORMAL", systemStatus === "TRIPPED" ? "bad" : "ok");
     setPill("relayPill", systemStatus === "TRIPPED" ? "TRIPPED" : "NORMAL", systemStatus === "TRIPPED" ? "bad" : "ok");
     setPill("wifiPill", "CONNECTED", "ok");
-    setPill("systemPill", systemStatus === "TRIPPED" ? "FAULT DETECTED" : "SYSTEM NORMAL",
-      systemStatus === "TRIPPED" ? "bad" : "ok");
+    setPill("systemPill", systemStatus === "TRIPPED" ? "FAULT DETECTED" : "SYSTEM NORMAL", systemStatus === "TRIPPED" ? "bad" : "ok");
   }
 
   function normalizeFaults(data) {
@@ -337,7 +431,6 @@
     toast("Fault history exported as CSV.");
   }
 
-  // UI Listeners
   $("searchInput").addEventListener("input", renderFaults);
   $("statusFilter").addEventListener("change", renderFaults);
   $("sortOrder").addEventListener("change", renderFaults);
@@ -350,32 +443,24 @@
     } catch (err) { toast("Refresh failed: " + err.message); }
   });
 
-  // Init Firebase
   try {
     const app = initializeApp(firebaseConfig);
     db = getDatabase(app);
     const auth = getAuth(app);
     
-    // Sign in anonymously to bypass strict read/write rules if enabled
-    signInAnonymously(auth).catch((error) => {
-      console.warn("Anonymous auth failed (This is normal if rules are set to public):", error.message);
-    });
-
+    signInAnonymously(auth).catch(() => {});
     setConnection(true, "Connected");
 
-    // Connection state listener
     onValue(ref(db, ".info/connected"), snap => {
       setConnection(!!snap.val(), snap.val() ? "Connected" : "Reconnecting");
     });
     
-    // Listen to LiveData
     onValue(ref(db, "LiveData"), snap => {
       const data = snap.val();
       updateSensor(data); 
       updateStatus(data);
     }, err => toast("Sensor read error: " + err.message));
     
-    // Listen to Faults
     onValue(ref(db, "FaultLogs"), snap => {
       const value = snap.val() || {};
       allFaults = normalizeFaults(value);
