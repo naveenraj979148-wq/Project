@@ -87,6 +87,22 @@
     .risk-label { font-size: 1rem; font-weight: 700; margin-top: 16px; color: var(--success); }
     .risk-desc { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; line-height: 1.5; padding: 0 10px; }
 
+    /* HARDWARE INDICATORS (NEW) */
+    .led-container {
+      display: flex; justify-content: space-around; align-items: center;
+      margin-top: 10px; padding: 10px 0;
+    }
+    .led-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .led-bulb {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #1e293b; border: 2px solid #334155;
+      transition: all 0.3s ease;
+    }
+    .led-bulb.active-green { background: var(--success); border-color: var(--success); box-shadow: 0 0 20px var(--success); }
+    .led-bulb.active-yellow { background: var(--warning); border-color: var(--warning); box-shadow: 0 0 20px var(--warning); }
+    .led-bulb.active-red { background: var(--danger); border-color: var(--danger); box-shadow: 0 0 20px var(--danger); }
+    .led-label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
     .sys-row {
       display: flex; justify-content: space-between; align-items: center;
       padding: 14px 16px; background: rgba(0,0,0,0.2); border-radius: 10px;
@@ -99,23 +115,17 @@
     /* RIGHT COLUMN */
     .right-col { display: flex; flex-direction: column; gap: 20px; }
 
-    /* SENSOR CARDS (With Dynamic Color Glows) */
+    /* SENSOR CARDS */
     .sensor-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
     .sensor-card {
       background: var(--bg-panel); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 20px; position: relative; overflow: hidden;
-      transition: all 0.3s ease;
     }
-    
-    /* Progress Bar for Analog Sensors */
     .sensor-bar-track {
       width: 100%; height: 4px; background: rgba(255,255,255,0.1);
       border-radius: 2px; margin-top: 16px; overflow: hidden;
     }
-    .sensor-bar-fill {
-      height: 100%; width: 0%; border-radius: 2px; transition: width 0.4s ease, background 0.4s ease;
-    }
-
+    .sensor-bar-fill { height: 100%; width: 0%; border-radius: 2px; transition: width 0.4s ease, background 0.4s ease; }
     .sensor-label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
     .sensor-val { font-size: 1.8rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; margin-top: 8px; display: flex; align-items: baseline; gap: 4px; }
     .sensor-unit { font-size: 0.9rem; color: var(--text-muted); font-weight: 500; }
@@ -204,6 +214,8 @@
 
   <!-- LEFT COLUMN -->
   <div class="left-col">
+    
+    <!-- AI Prediction -->
     <div class="panel">
       <div class="panel-title">AI Lightning Prediction</div>
       <div class="risk-display">
@@ -213,13 +225,37 @@
       </div>
     </div>
 
+    <!-- Hardware Status (NEW LEDs) -->
     <div class="panel">
-      <div class="panel-title">Equipment Status</div>
-      <div class="sys-row"><span>Protection State</span><span id="sysStatus">NORMAL</span></div>
-      <div class="sys-row"><span>Isolation Relay</span><span id="relayStatus">POWERED</span></div>
-      <div class="sys-row"><span>Active LED</span><span id="ledStatus">GREEN</span></div>
-      <div class="sys-row"><span>Total Faults</span><span id="totalFaults" class="mono">0</span></div>
+      <div class="panel-title">Hardware Indicators</div>
+      
+      <!-- LED BULBS -->
+      <div class="led-container">
+        <div class="led-wrap">
+          <div class="led-bulb" id="ledGreen"></div>
+          <div class="led-label">Green</div>
+        </div>
+        <div class="led-wrap">
+          <div class="led-bulb" id="ledYellow"></div>
+          <div class="led-label">Yellow</div>
+        </div>
+        <div class="led-wrap">
+          <div class="led-bulb" id="ledRed"></div>
+          <div class="led-label">Red</div>
+        </div>
+      </div>
+
+      <!-- LOAD / RELAY STATUS -->
+      <div class="sys-row" style="margin-top: 16px;">
+        <span>Load Power</span>
+        <span id="relayStatus">--</span>
+      </div>
+      <div class="sys-row">
+        <span>System State</span>
+        <span id="sysStatus">--</span>
+      </div>
     </div>
+
   </div>
 
   <!-- RIGHT COLUMN -->
@@ -227,44 +263,35 @@
     
     <!-- SENSOR GRID -->
     <div class="sensor-grid">
-      
-      <!-- Temperature (Direct Reading) -->
       <div class="sensor-card temp">
         <div class="sensor-label">Temperature</div>
         <div class="sensor-val"><span id="valTemp">--</span> <span class="sensor-unit">°C</span></div>
-        <div class="sensor-sub">DHT11 Sensor <span id="tempStatus">OFFLINE</span></div>
+        <div class="sensor-sub">DHT11 <span id="tempStatus">OFFLINE</span></div>
         <div class="sensor-bar-track"><div class="sensor-bar-fill" id="barTemp" style="background:var(--warning)"></div></div>
       </div>
-
-      <!-- Humidity (Direct Reading) -->
       <div class="sensor-card hum">
         <div class="sensor-label">Humidity</div>
         <div class="sensor-val"><span id="valHum">--</span> <span class="sensor-unit">%</span></div>
-        <div class="sensor-sub">Relative Humidity <span id="humStatus">OFFLINE</span></div>
+        <div class="sensor-sub">Relative <span id="humStatus">OFFLINE</span></div>
         <div class="sensor-bar-track"><div class="sensor-bar-fill" id="barHum" style="background:var(--accent)"></div></div>
       </div>
-
-      <!-- Rain (Inverted: 4095 -> 0%, 0 -> 100%) -->
       <div class="sensor-card rain">
         <div class="sensor-label">Rain Intensity</div>
         <div class="sensor-val"><span id="valRain">--</span> <span class="sensor-unit">%</span></div>
         <div class="sensor-sub">ADC: <span id="rawRain">--</span></div>
         <div class="sensor-bar-track"><div class="sensor-bar-fill" id="barRain"></div></div>
       </div>
-
-      <!-- LDR (Inverted: 4095 -> 0%, 0 -> 100%) -->
       <div class="sensor-card ldr">
         <div class="sensor-label">Light Level</div>
         <div class="sensor-val"><span id="valLdr">--</span> <span class="sensor-unit">%</span></div>
         <div class="sensor-sub">ADC: <span id="rawLdr">--</span></div>
         <div class="sensor-bar-track"><div class="sensor-bar-fill" id="barLdr"></div></div>
       </div>
-
     </div>
 
     <!-- LIVE CHART -->
     <div class="panel chart-panel">
-      <div class="panel-title" style="margin-bottom:0;">Environmental Trends (Live)</div>
+      <div class="panel-title" style="margin-bottom:0;">Environmental Trends</div>
       <div class="chart-wrap"><canvas id="liveChart"></canvas></div>
     </div>
 
@@ -361,69 +388,57 @@
   function updateLiveData(data) {
     if (!data) return;
 
-    // 1. Temperature (Direct from DHT11)
+    // Temperature
     const t = Number(data.temperatureC);
     if (!isNaN(t)) {
       $("valTemp").textContent = t.toFixed(1);
       $("tempStatus").textContent = "OK";
       $("tempStatus").style.color = "var(--success)";
       $("barTemp").style.width = Math.min(Math.max((t / 50) * 100, 0), 100) + "%";
-      
-      // Update chart
       chartLabels.push(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       tempData.push(t);
       while (chartLabels.length > MAX_POINTS) { chartLabels.shift(); tempData.shift(); }
       liveChart.update('none');
     }
 
-    // 2. Humidity (Direct from DHT11)
+    // Humidity
     const h = Number(data.humidityPct);
     if (!isNaN(h)) {
       $("valHum").textContent = h.toFixed(0);
       $("humStatus").textContent = "OK";
       $("humStatus").style.color = "var(--success)";
       $("barHum").style.width = Math.min(Math.max(h, 0), 100) + "%";
-      
-      // Update chart
       humData.push(h);
       while (humData.length > MAX_POINTS) { humData.shift(); }
     }
 
-    // 3. Rain (Inverted: 4095 -> 0%, 0 -> 100%)
+    // Rain (Inverted)
     const r = Number(data.rainRaw);
     if (!isNaN(r)) {
       $("rawRain").textContent = r;
-      // Invert math: 4095 is dry (0%), 0 is wet (100%)
       const rainPct = Math.min(Math.max(((4095 - r) / 4095) * 100, 0), 100);
       $("valRain").textContent = rainPct.toFixed(0);
-      
-      // Dynamic Rain Color (0% = transparent, 100% = deep blue)
       $("barRain").style.width = rainPct + "%";
       $("barRain").style.background = `rgba(59, 130, 246, ${0.2 + (rainPct / 100) * 0.8})`;
       $("barRain").style.boxShadow = rainPct > 30 ? `0 0 10px rgba(59, 130, 246, 0.5)` : 'none';
     }
 
-    // 4. LDR (Inverted: 4095 -> 0%, 0 -> 100%)
+    // LDR (Inverted)
     const l = Number(data.ldrRaw);
     if (!isNaN(l)) {
       $("rawLdr").textContent = l;
-      // Invert math: 4095 is dark (0%), 0 is bright (100%)
       const ldrPct = Math.min(Math.max(((4095 - l) / 4095) * 100, 0), 100);
       $("valLdr").textContent = ldrPct.toFixed(0);
-      
-      // Dynamic Light Color (0% = dark blue, 100% = bright gold)
       $("barLdr").style.width = ldrPct + "%";
-      // Interpolate between dark blue and gold based on percentage
       const color = ldrPct < 50 ? '#1e3a8a' : '#f59e0b'; 
       $("barLdr").style.background = color;
       $("barLdr").style.boxShadow = ldrPct > 30 ? `0 0 10px ${color}` : 'none';
     }
 
-    // Timestamps & System Status
     $("lastUpdate").textContent = "Updated: " + new Date().toLocaleTimeString();
     $("lastUpdateDot").className = "dot active";
-    $("totalFaults").textContent = data.faultsSinceBoot ?? 0;
-
+    
+    // Update System Status text
     const sys = String(data.status || "").toUpperCase();
     const isFault = sys === "TRIPPED";
     $("sysStatus").textContent = isFault ? "FAULT" : "NORMAL";
@@ -448,6 +463,7 @@
     $("riskGauge").style.background = `conic-gradient(${color} 0deg ${deg}deg, rgba(255,255,255,0.05) 0deg)`;
   }
 
+  // --- HARDWARE UPDATES (Relay & LEDs) ---
   function updateRelay(data) {
     if (!data) return;
     const relay = String(data.state || "").toUpperCase();
@@ -459,8 +475,16 @@
   function updateIndicators(data) {
     if (!data) return;
     const led = String(data.activeLED || "").toUpperCase();
-    $("ledStatus").textContent = led;
-    $("ledStatus").style.color = led === "GREEN" ? "var(--success)" : led === "YELLOW" ? "var(--warning)" : "var(--danger)";
+    
+    // Reset all LEDs
+    $("ledGreen").className = "led-bulb";
+    $("ledYellow").className = "led-bulb";
+    $("ledRed").className = "led-bulb";
+
+    // Activate the correct one
+    if (led === "GREEN") $("ledGreen").className = "led-bulb active-green";
+    else if (led === "YELLOW") $("ledYellow").className = "led-bulb active-yellow";
+    else if (led === "RED") $("ledRed").className = "led-bulb active-red";
   }
 
   // --- Table Logic ---
