@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>⚡ Lightning Guard — Live Monitoring Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-0: #0b1020;
+    --bg-1: #121a2e;
+    --bg-2: #1a2440;
+    --bg-3: #222e50;
+    --border: #2a3660;
+    --text-0: #eef2ff;
+    --text-1: #a9b4d6;
+    --text-2: #6f7ca8;
+    --accent: #4f8cff;
+    --green: #22c55e;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --shadow: 0 10px 30px rgba(0,0,0,0.35);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #16224a 0%, var(--bg-0) 45%, #05070f 100%);
+    color: var(--text-0);
+    min-height: 100vh;
+    padding: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ============ HEADER ============ */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 24px; flex-wrap: wrap; gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-logo {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: linear-gradient(135deg, #4f8cff, #8b5cf6);
+    display: grid; place-items: center; font-size: 24px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 8px 24px rgba(79,140,255,0.35);
+  }
+  .brand h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.3px; }
+  .brand p  { font-size: 0.8rem; color: var(--text-2); font-weight: 500; }
+  .status-bar { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--bg-2); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 999px;
+    font-size: 0.8rem; font-weight: 600; color: var(--text-1);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-2); }
+  .dot.on  { background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse 1.8s infinite; }
+  .dot.off { background: var(--red); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+  /* ============ GRID ============ */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 16px;
+  }
+  .card {
+    background: linear-gradient(180deg, var(--bg-2) 0%, var(--bg-1) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(600px 100px at 0% 0%, rgba(79,140,255,0.08), transparent 60%);
+    pointer-events: none;
+  }
+  .card h3 {
+    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.6px;
+    text-transform: uppercase; color: var(--text-2);
+    display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+  }
+  .card .icon { font-size: 1rem; }
+  .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 2.1rem; font-weight: 700; letter-spacing: -1px;
+    line-height: 1.15;
+  }
+  .value small { font-size: 0.95rem; color: var(--text-2); font-weight: 500; margin-left: 4px; }
+  .sub { font-size: 0.78rem; color: var(--text-2); margin-top: 6px; }
+
+  /* ============ RISK BANNER ============ */
+  #riskBanner { grid-column: span 12; padding: 26px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  #riskBanner .risk-info { display: flex; align-items: center; gap: 20px; }
+  .risk-gauge {
+    width: 92px; height: 92px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: conic-gradient(var(--green) 0deg 360deg);
+    transition: background 0.5s ease;
+    position: relative;
+  }
+  .risk-gauge::after {
+    content: ''; position: absolute; inset: 8px; border-radius: 50%;
+    background: var(--bg-1);
+  }
+  .risk-gauge span {
+    position: relative; z-index: 1;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.35rem; font-weight: 800;
+  }
+  #riskBanner .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-2); font-weight: 600; }
+  #riskBanner .level { font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; margin-top: 2px; }
+  #riskBanner .desc { font-size: 0.85rem; color: var(--text-1); margin-top: 6px; max-width: 420px; }
+  .risk-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 18px; border-radius: 999px;
+    font-weight: 700; font-size: 0.88rem;
+    border: 1px solid;
+  }
+  .badge-green  { color: var(--green);  border-color: rgba(34,197,94,0.35);  background: rgba(34,197,94,0.10); }
+  .badge-yellow { color: var(--yellow); border-color: rgba(245,158,11,0.35); background: rgba(245,158,11,0.10); }
+  .badge-red    { color: var(--red);    border-color: rgba(239,68,68,0.35);  background: rgba(239,68,68,0.10); }
+  .badge-muted  { color: var(--text-1); border-color: var(--border);         background: var(--bg-2); }
+
+  /* ============ STAT CARDS ============ */
+  .stat { grid-column: span 3; }
+  .stat-hi  { border-color: rgba(239,68,68,0.4);  }
+  .stat-med { border-color: rgba(245,158,11,0.4); }
+  .stat-lo  { border-color: rgba(34,197,94,0.35); }
+
+  /* ============ CHART ============ */
+  .chart-card { grid-column: span 8; min-height: 340px; }
+  .chart-card canvas { max-height: 260px; }
+
+  /* ============ SIDE PANEL ============ */
+  .side { grid-column: span 4; display: flex; flex-direction: column; gap: 16px; }
+
+  /* ============ INDICATORS ============ */
+  .leds { display: flex; gap: 22px; justify-content: space-around; margin-top: 12px; }
+  .led { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .led-bulb {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: #2a3350; border: 2px solid #35406a;
+    transition: all 0.3s ease;
+  }
+  .led-bulb.on-green  { background: var(--green);  border-color: var(--green);  box-shadow: 0 0 20px var(--green); }
+  .led-bulb.on-yellow { background: var(--yellow); border-color: var(--yellow); box-shadow: 0 0 20px var(--yellow); }
+  .led-bulb.on-red    { background: var(--red);    border-color: var(--red);    box-shadow: 0 0 20px var(--red); }
+  .led span { font-size: 0.72rem; color: var(--text-2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; }
+
+  /* ============ ALERT LOG ============ */
+  .log { max-height: 240px; overflow-y: auto; margin-top: 8px; }
+  .log-item {
+    display: flex; gap: 12px; padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+  .log-item:last-child { border-bottom: none; }
+  .log-item .time { color: var(--text-2); font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; white-space: nowrap; }
+  .log-item .msg  { color: var(--text-1); }
+  .empty { color: var(--text-2); font-size: 0.82rem; padding: 16px 0; text-align: center; }
+
+  /* ============ FOOTER ============ */
+  footer {
+    margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    font-size: 0.78rem; color: var(--text-2);
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 1024px) {
+    .stat { grid-column: span 6; }
+    .chart-card, .side { grid-column: span 12; }
+  }
+  @media (max-width: 560px) {
+    body { padding: 14px; }
+    .stat { grid-column: span 12; }
+    .value { font-size: 1.7rem; }
+    #riskBanner .level { font-size: 1.5rem; }
+    .risk-gauge { width: 74px; height: 74px; }
+  }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 8px; }
+</style>
+</head>
+<body>
+
+<!-- ================= HEADER ================= -->
+<header>
+  <div class="brand">
+    <div class="brand-logo">⚡</div>
+    <div>
+      <h1>Lightning Guard</h1>
+      <p>Real-time environmental & electrical safety monitor</p>
+    </div>
+  </div>
+  <div class="status-bar">
+    <div class="pill"><span class="dot" id="fbDot"></span><span id="fbStatus">Connecting…</span></div>
+    <div class="pill"><span class="dot" id="devDot"></span><span id="devStatus">Waiting for device…</span></div>
+    <div class="pill" id="clockPill">🕒 <span id="clock">--:--:--</span></div>
+  </div>
+</header>
+
+<!-- ================= GRID ================= -->
+<div class="grid">
+
+  <!-- RISK BANNER -->
+  <div class="card" id="riskBanner">
+    <div class="risk-info">
+      <div class="risk-gauge" id="riskGauge">
+        <span id="riskScore">--</span>
+      </div>
+      <div>
+        <div class="label">Lightning Risk Level</div>
+        <div class="level" id="riskLevel">Awaiting data…</div>
+        <div class="desc" id="riskDesc">Reading AI prediction from device…</div>
+      </div>
+    </div>
+    <div id="riskBadgeWrap">
+      <span class="risk-badge badge-muted" id="riskBadge">OFFLINE</span>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="card stat">
+    <h3><span class="icon">🌡️</span> Temperature</h3>
+    <div class="value"><span id="temp">--</span><small>°C</small></div>
+    <div class="sub" id="tempSub">DHT11 sensor</div>
+  </div>
+
+  <div class="card stat">
+    <h3><span class="icon">💧</span> Humidity</h3>
+    <div class="value"><span id="hum">--</span><small>%</small></div>
+    <div class="sub" id="humSub">DHT11 sensor</div>
+  </div>
+
+  <div class="card stat">
+    <h3><span class="icon">🌧️</span> Rain Level</h3>
+    <div class="value"><span id="rain">--</span></div>
+    <div class="sub" id="rainSub">Raw ADC value (0–4095)</div>
+  </div>
+
+  <div class="card stat">
+    <h3><span class="icon">🔆</span> Light (LDR)</h3>
+    <div class="value"><span id="ldr">--</span></div>
+    <div class="sub" id="ldrSub">Raw ADC value</div>
+  </div>
+
+  <!-- CHART -->
+  <div class="card chart-card">
+    <h3><span class="icon">📈</span> Live Sensor Trends (last 30 samples)</h3>
+    <canvas id="trendChart"></canvas>
+  </div>
+
+  <!-- SIDE PANEL -->
+  <div class="side">
+
+    <!-- RELAY + LEDS -->
+    <div class="card">
+      <h3><span class="icon">🔌</span> Power &amp; Indicators</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span style="font-size:0.85rem;color:var(--text-1);">Relay (Load)</span>
+        <span id="relayBadge" class="risk-badge badge-muted">--</span>
+      </div>
+      <div class="leds">
+        <div class="led"><div class="led-bulb" id="ledGreen"></div><span>Green</span></div>
+        <div class="led"><div class="led-bulb" id="ledYellow"></div><span>Yellow</span></div>
+        <div class="led"><div class="led-bulb" id="ledRed"></div><span>Red</span></div>
+      </div>
+      <div class="sub" style="margin-top:14px;">
+        <span id="statusText" style="color:var(--text-1);">--</span>
+        &nbsp;•&nbsp; Faults since boot: <strong id="faultCount" style="color:var(--text-0);">0</strong>
+      </div>
+    </div>
+
+    <!-- EVENT LOG -->
+    <div class="card">
+      <h3><span class="icon">📋</span> Recent Events</h3>
+      <div class="log" id="eventLog">
+        <div class="empty">No events yet</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div>Lightning Guard © <span id="year"></span> — IoT Safety System</div>
+  <div>Last update: <strong id="lastUpdate" style="color:var(--text-1);">--</strong></div>
+</footer>
+
+<script>
+/* ============================================================
+   FIREBASE CONFIG — replace with your project values
+============================================================ */
+const firebaseConfig = {
+  databaseURL: "https://project-73c3c-default-rtdb.asia-southeast1.firebasedatabase.app/"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+/* ============================================================
+   DOM CACHE
+============================================================ */
+const $ = (id) => document.getElementById(id);
+const el = {
+  fbDot: $('fbDot'), fbStatus: $('fbStatus'),
+  devDot: $('devDot'), devStatus: $('devStatus'),
+  clock: $('clock'),
+  riskGauge: $('riskGauge'), riskScore: $('riskScore'),
+  riskLevel: $('riskLevel'), riskDesc: $('riskDesc'), riskBadge: $('riskBadge'),
+  temp: $('temp'), hum: $('hum'), rain: $('rain'), ldr: $('ldr'),
+  relayBadge: $('relayBadge'),
+  ledGreen: $('ledGreen'), ledYellow: $('ledYellow'), ledRed: $('ledRed'),
+  statusText: $('statusText'), faultCount: $('faultCount'),
+  eventLog: $('eventLog'),
+  lastUpdate: $('lastUpdate')
+};
+
+/* ============================================================
+   LIVE CLOCK
+============================================================ */
+setInterval(() => {
+  el.clock.textContent = new Date().toLocaleTimeString();
+}, 1000);
+$('year').textContent = new Date().getFullYear();
+
+/* ============================================================
+   FIREBASE CONNECTION STATUS
+============================================================ */
+db.ref('.info/connected').on('value', (snap) => {
+  const on = snap.val() === true;
+  el.fbDot.className = 'dot ' + (on ? 'on' : 'off');
+  el.fbStatus.textContent = on ? 'Firebase connected' : 'Disconnected';
+});
+
+/* ============================================================
+   RISK LEVEL → COLORS / DESCRIPTIONS
+============================================================ */
+const RISK = {
+  LOW: {
+    color: 'var(--green)',
+    deg: 360,
+    badge: 'badge-green',
+    desc: 'Conditions are normal. No imminent lightning threat detected.',
+    gaugeText: 'LOW'
+  },
+  MEDIUM: {
+    color: 'var(--yellow)',
+    deg: 220,
+    badge: 'badge-yellow',
+    desc: 'Elevated risk. Monitor conditions and keep sensitive equipment ready to disconnect.',
+    gaugeText: 'MED'
+  },
+  HIGH: {
+    color: 'var(--red)',
+    deg: 60,
+    badge: 'badge-red',
+    desc: 'High lightning probability! Load has been isolated. Disconnect sensitive devices immediately.',
+    gaugeText: 'HIGH'
+  }
+};
+
+let lastRiskKey = null;
+
+function applyRisk(level, score) {
+  const key = (level || 'LOW').toUpperCase();
+  const meta = RISK[key] || RISK.LOW;
+
+  // gauge
+  el.riskGauge.style.background =
+    `conic-gradient(${meta.color} 0deg ${meta.deg}deg, #2a3350 ${meta.deg}deg 360deg)`;
+  el.riskScore.textContent = score ?? '--';
+  el.riskLevel.textContent = key + ' RISK';
+  el.riskLevel.style.color = meta.color;
+  el.riskDesc.textContent = meta.desc;
+
+  // badge
+  el.riskBadge.className = 'risk-badge ' + meta.badge;
+  el.riskBadge.textContent = key === 'HIGH' ? '⚠ IMMEDIATE ACTION' : key + ' RISK';
+
+  // log transition
+  if (lastRiskKey && lastRiskKey !== key) {
+    pushEvent(`Risk changed: ${lastRiskKey} → ${key}`);
+  }
+  lastRiskKey = key;
+}
+
+/* ============================================================
+   LIVE DATA
+============================================================ */
+let lastDeviceStamp = 0;
+
+db.ref('/LiveData').on('value', (snap) => {
+  const d = snap.val() || {};
+  el.temp.textContent = fmt(d.temperatureC, 1);
+  el.hum.textContent  = fmt(d.humidityPct, 0);
+  el.rain.textContent = d.rainRaw ?? '--';
+  el.ldr.textContent  = d.ldrRaw ?? '--';
+  el.faultCount.textContent = d.faultsSinceBoot ?? 0;
+
+  el.tempSub.textContent = d.dhtOK ? 'DHT11 • OK' : 'DHT11 • error';
+  el.tempSub.style.color = d.dhtOK ? 'var(--text-2)' : 'var(--red)';
+
+  // device heartbeat
+  lastDeviceStamp = Date.now();
+  el.devDot.className = 'dot on';
+  el.devStatus.textContent = 'Device online';
+
+  el.lastUpdate.textContent = new Date().toLocaleTimeString();
+
+  // push to chart
+  chartPush(d.temperatureC, d.humidityPct);
+});
+
+/* ============================================================
+   PREDICTION
+============================================================ */
+db.ref('/Prediction').on('value', (snap) => {
+  const p = snap.val() || {};
+  applyRisk(p.riskLevel, p.score);
+});
+
+/* ============================================================
+   RELAY + INDICATORS
+============================================================ */
+db.ref('/Relay/state').on('value', (snap) => {
+  const s = snap.val() || '--';
+  el.relayBadge.textContent = s === 'ON' ? 'POWERED' : 'ISOLATED';
+  el.relayBadge.className = 'risk-badge ' + (s === 'ON' ? 'badge-green' : 'badge-red');
+});
+
+db.ref('/LiveData/status').on('value', (snap) => {
+  const s = snap.val() || '--';
+  el.statusText.textContent = s === 'TRIPPED'
+    ? '⚠ System TRIPPED — load isolated'
+    : '✓ System NORMAL — load powered';
+  el.statusText.style.color = s === 'TRIPPED' ? 'var(--red)' : 'var(--green)';
+});
+
+db.ref('/Indicators/activeLED').on('value', (snap) => {
+  const led = (snap.val() || '').toUpperCase();
+  el.ledGreen.className  = 'led-bulb' + (led === 'GREEN'  ? ' on-green'  : '');
+  el.ledYellow.className = 'led-bulb' + (led === 'YELLOW' ? ' on-yellow' : '');
+  el.ledRed.className    = 'led-bulb' + (led === 'RED'    ? ' on-red'    : '');
+});
+
+/* ============================================================
+   EVENT LOG (in-memory + persisted from faults)
+============================================================ */
+const events = [];
+
+function pushEvent(msg, timeStr) {
+  const t = timeStr || new Date().toLocaleTimeString();
+  events.unshift({ t, msg });
+  if (events.length > 30) events.pop();
+  renderEvents();
+}
+
+function renderEvents() {
+  if (!events.length) {
+    el.eventLog.innerHTML = '<div class="empty">No events yet</div>';
+    return;
+  }
+  el.eventLog.innerHTML = events.map(e => `
+    <div class="log-item">
+      <span class="time">${e.t}</span>
+      <span class="msg">${e.msg}</span>
+    </div>`).join('');
+}
+
+// historical faults
+let firstFaultLoad = true;
+db.ref('/FaultLogs').on('value', (snap) => {
+  const val = snap.val() || {};
+  if (firstFaultLoad) {
+    Object.keys(val)
+      .filter(k => k.startsWith('fault_'))
+      .sort((a,b)=> parseInt(a.split('_')[1]) - parseInt(b.split('_')[1]))
+      .slice(-10)
+      .forEach(k => {
+        const f = val[k];
+        if (f?.timestamp) pushEvent(`Fault #${f.faultID} @ ${f.timestamp}`);
+      });
+    firstFaultLoad = false;
+  }
+});
+
+db.ref('/Alerts/latest').on('value', (snap) => {
+  const a = snap.val();
+  if (a?.timestamp) pushEvent(`⚡ HIGH RISK alert — score ${a.score}`);
+});
+
+/* ============================================================
+   CHART.JS — Live Trends
+============================================================ */
+const MAX_POINTS = 30;
+const labels = [];
+const tempData = [];
+const humData  = [];
+
+const ctx = document.getElementById('trendChart').getContext('2d');
+Chart.defaults.color = '#a9b4d6';
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+const chart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [
+      {
+        label: 'Temperature (°C)',
+        data: tempData,
+        borderColor: '#4f8cff',
+        backgroundColor: 'rgba(79,140,255,0.15)',
+        tension: 0.35,
+        fill: true,
+        pointRadius: 0,
+        borderWidth: 2
+      },
+      {
+        label: 'Humidity (%)',
+        data: humData,
+        borderColor: '#22c55e',
+        backgroundColor: 'rgba(34,197,94,0.12)',
+        tension: 0.35,
+        fill: true,
+        pointRadius: 0,
+        borderWidth: 2
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 400 },
+    interaction: { intersect: false, mode: 'index' },
+    plugins: {
+      legend: {
+        labels: { boxWidth: 12, boxHeight: 12, padding: 16, font: { size: 12, weight: '600' } }
+      },
+      tooltip: {
+        backgroundColor: '#121a2e',
+        borderColor: '#2a3660',
+        borderWidth: 1,
+        padding: 10,
+        titleFont: { size: 12 },
+        bodyFont: { size: 12 }
+      }
+    },
+    scales: {
+      x: { grid: { color: 'rgba(42,54,96,0.4)' }, ticks: { maxTicksLimit: 6, font: { size: 10 } } },
+      y: { grid: { color: 'rgba(42,54,96,0.4)' }, beginAtZero: false, ticks: { font: { size: 10 } } }
+    }
+  }
+});
+
+function chartPush(t, h) {
+  if (t == null || h == null) return;
+  const label = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  labels.push(label);
+  tempData.push(Number(t));
+  humData.push(Number(h));
+  while (labels.length > MAX_POINTS) {
+    labels.shift(); tempData.shift(); humData.shift();
+  }
+  chart.update('none');
+}
+
+/* ============================================================
+   STALE DEVICE DETECTION (no update for 15 s)
+============================================================ */
+setInterval(() => {
+  if (!lastDeviceStamp) return;
+  const stale = Date.now() - lastDeviceStamp > 15000;
+  if (stale) {
+    el.devDot.className = 'dot off';
+    el.devStatus.textContent = 'Device offline';
+  }
+}, 3000);
+
+/* ============================================================
+   UTILITIES
+============================================================ */
+function fmt(v, dec) {
+  if (v == null || isNaN(v)) return '--';
+  return Number(v).toFixed(dec);
+}
+</script>
+</body>
+</html>
