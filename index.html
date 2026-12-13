@@ -109,7 +109,7 @@
     <div class="nav-item"><span class="nav-icon">⌁</span> Live sensors</div>
     <div class="side-bottom">
       <div class="side-status"><span class="dot" id="sideDot"></span><span id="sideConnection">Connecting to database</span></div>
-      <div class="side-note">ESP32 · DHT11 · High-voltage event monitor<br>All times are displayed as received from the device (IST).</div>
+      <div class="side-note">ESP32 · DHT11 · High-voltage event monitor<br>All times are displayed as received from the device.</div>
     </div>
   </aside>
 
@@ -203,24 +203,20 @@
 
 <!-- Firebase Web SDK -->
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-  import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
-  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+  // Use the specific imports for Database and Auth
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+  import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 
-  // ============================================================
-  // FIREBASE CONFIGURATION
-  // ============================================================
-  // 🚨 IMPORTANT: You must paste your actual Web API Key, Sender ID, and App ID below.
-  // Go to Firebase Console > Project Settings > General > Your Apps > Web App.
-  // If you do not add these, the dashboard will show "Setup required".
+  // Your web app's Firebase configuration
   const firebaseConfig = {
-    apiKey: "YOUR_FIREBASE_WEB_API_KEY",
+    apiKey: "AIzaSyBaifmN2Id6vl-mI_8ti3aYs-nLy0X5_EM",
     authDomain: "project-73c3c.firebaseapp.com",
-    databaseURL: "https://project-73c3c-default-rtdb.asia-southeast1.firebasedatabase.app/",
+    databaseURL: "https://project-73c3c-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "project-73c3c",
-    storageBucket: "project-73c3c.appspot.com",
-    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-    appId: "YOUR_FIREBASE_APP_ID"
+    storageBucket: "project-73c3c.firebasestorage.app",
+    messagingSenderId: "267125544728",
+    appId: "1:267125544728:web:6fd3699d0386333681306d"
   };
 
   const $ = (id) => document.getElementById(id);
@@ -231,27 +227,28 @@
     const el = $("toast"); el.textContent = message; el.classList.add("show");
     setTimeout(() => el.classList.remove("show"), 3200);
   }
+  
   function setConnection(connected, message) {
     $("connectionText").textContent = message;
     $("sideConnection").textContent = connected ? "Database connected" : message;
     $("connectionDot").className = "dot" + (connected ? " live" : "");
     $("sideDot").className = "dot" + (connected ? " live" : "");
   }
+  
   function setPill(id, text, type) {
     const el = $(id); el.textContent = text; el.className = "pill " + type;
   }
+  
   function safeText(value, fallback="--") {
     return value === undefined || value === null || value === "" ? fallback : String(value);
   }
   
-  // ============================================================
-  // UPDATED TO MATCH ESP32 KEYS (/LiveData, /Prediction)
-  // ============================================================
+  // Map ESP32 Firebase keys to UI elements
   function updateSensor(data) {
     if (!data) return;
     $("temperature").textContent = Number.isFinite(Number(data.temperatureC)) ? Number(data.temperatureC).toFixed(1) : "--";
     $("humidity").textContent = Number.isFinite(Number(data.humidityPct)) ? Number(data.humidityPct).toFixed(0) : "--";
-    $("lastUpdated").textContent = data.timestamp || "Data received";
+    $("lastUpdated").textContent = new Date().toLocaleTimeString();
   }
 
   function updateStatus(data) {
@@ -322,9 +319,11 @@
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   }
+  
   function formatNumber(value, suffix) {
     return value === undefined || value === null || value === "" ? "--" : `${escapeHtml(value)}${suffix}`;
   }
+  
   function exportCSV() {
     if (!allFaults.length) { toast("No fault records available to export."); return; }
     const headers = ["Fault ID","Timestamp","Reason","Temperature","Humidity","HV Status","Relay Status","WiFi Status"];
@@ -352,41 +351,42 @@
   });
 
   // Init Firebase
-  const configReady = firebaseConfig.apiKey !== "YOUR_FIREBASE_WEB_API_KEY"
-    && firebaseConfig.projectId !== "project-73c3c"
-    && firebaseConfig.appId !== "YOUR_FIREBASE_APP_ID";
+  try {
+    const app = initializeApp(firebaseConfig);
+    db = getDatabase(app);
+    const auth = getAuth(app);
+    
+    // Sign in anonymously to bypass strict read/write rules if enabled
+    signInAnonymously(auth).catch((error) => {
+      console.warn("Anonymous auth failed (This is normal if rules are set to public):", error.message);
+    });
 
-  if (!configReady) {
-    setConnection(false, "Setup required");
-    toast("Please add your Firebase Web API Key and App ID in the code.");
-  } else {
-    try {
-      const app = initializeApp(firebaseConfig);
-      db = getDatabase(app);
-      const auth = getAuth(app);
-      await signInAnonymously(auth);
-      setConnection(true, "Connected");
+    setConnection(true, "Connected");
 
-      onValue(ref(db, ".info/connected"), snap => setConnection(!!snap.val(), snap.val() ? "Connected" : "Reconnecting"));
-      
-      // Listen to paths exactly as your ESP32 sends them
-      onValue(ref(db, "LiveData"), snap => {
-        updateSensor(snap.val()); 
-        updateStatus(snap.val()); // Status is inside LiveData in your ESP32 code
-      }, err => toast("Sensor read error: " + err.message));
-      
-      onValue(ref(db, "FaultLogs"), snap => {
-        const value = snap.val() || {};
-        allFaults = normalizeFaults(value);
-        $("totalFaults").textContent = safeText(value.totalFaults, allFaults.length);
-        renderFaults();
-      }, err => toast("Fault log read error: " + err.message));
-      
-    } catch (err) {
-      setConnection(false, "Connection error");
-      console.error(err);
-      toast("Firebase error: " + err.message);
-    }
+    // Connection state listener
+    onValue(ref(db, ".info/connected"), snap => {
+      setConnection(!!snap.val(), snap.val() ? "Connected" : "Reconnecting");
+    });
+    
+    // Listen to LiveData
+    onValue(ref(db, "LiveData"), snap => {
+      const data = snap.val();
+      updateSensor(data); 
+      updateStatus(data);
+    }, err => toast("Sensor read error: " + err.message));
+    
+    // Listen to Faults
+    onValue(ref(db, "FaultLogs"), snap => {
+      const value = snap.val() || {};
+      allFaults = normalizeFaults(value);
+      $("totalFaults").textContent = safeText(value.totalFaults, allFaults.length);
+      renderFaults();
+    }, err => toast("Fault log read error: " + err.message));
+    
+  } catch (err) {
+    setConnection(false, "Connection error");
+    console.error(err);
+    toast("Firebase error: " + err.message);
   }
 </script>
 </body>
