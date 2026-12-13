@@ -179,16 +179,16 @@
     </div>
     <section class="status-grid">
       <article class="card status-card">
-        <div><div class="status-title">HIGH-VOLTAGE MONITOR</div><div class="status-value" id="hvStatus">--</div><div class="status-desc">Detection input state</div></div>
-        <span class="pill neutral" id="hvPill">UNKNOWN</span>
+        <div><div class="status-title">AI RISK LEVEL</div><div class="status-value" id="riskLevel">--</div><div class="status-desc">Calculated by ESP32</div></div>
+        <span class="pill neutral" id="riskPill">UNKNOWN</span>
       </article>
       <article class="card status-card">
         <div><div class="status-title">ISOLATION RELAY</div><div class="status-value" id="relayStatus">--</div><div class="status-desc">Output switching state</div></div>
         <span class="pill neutral" id="relayPill">UNKNOWN</span>
       </article>
       <article class="card status-card">
-        <div><div class="status-title">WI-FI CONNECTIVITY</div><div class="status-value" id="wifiStatus">--</div><div class="status-desc">ESP32 network connection</div></div>
-        <span class="pill neutral" id="wifiPill">UNKNOWN</span>
+        <div><div class="status-title">ACTIVE LED</div><div class="status-value" id="ledStatus">--</div><div class="status-desc">Hardware indicator state</div></div>
+        <span class="pill neutral" id="ledPill">UNKNOWN</span>
       </article>
     </section>
 
@@ -213,7 +213,7 @@
         </div>
         <div class="toolbar">
           <div class="toolbar-left">
-            <div class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search fault ID, reason…" /></div>
+            <div class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search fault ID, risk…" /></div>
             <select id="statusFilter" aria-label="Filter by status"><option value="all">All statuses</option><option value="FAULT">Fault</option><option value="NORMAL">Normal</option></select>
           </div>
           <div class="toolbar-right">
@@ -224,7 +224,7 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Fault ID</th><th>Date &amp; Time</th><th>Event / Reason</th><th>Temperature</th><th>Humidity</th><th>HV status</th><th>Relay</th><th>Wi-Fi</th></tr></thead>
+            <thead><tr><th>Fault ID</th><th>Timestamp</th><th>Risk @ Fault</th><th>Temp</th><th>Humidity</th><th>HV Status</th><th>Relay</th><th>Wi-Fi</th></tr></thead>
             <tbody id="faultTable"><tr><td colspan="8"><div class="empty"><strong>Waiting for fault records</strong>Connect Firebase to load event history.</div></td></tr></tbody>
           </table>
         </div>
@@ -244,8 +244,6 @@
   import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
   import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 
-  // The API key here works with the project-73c3c database URL. 
-  // If your ESP32 is pointing to project-29b9f, you MUST change this databaseURL to match!
   const firebaseConfig = {
     apiKey: "AIzaSyBaifmN2Id6vl-mI_8ti3aYs-nLy0X5_EM",
     authDomain: "project-73c3c.firebaseapp.com",
@@ -326,16 +324,17 @@
     return value === undefined || value === null || value === "" ? fallback : String(value);
   }
   
-  // READS FROM /SensorData based on your ESP32 code
-  function updateSensor(data) {
+  // READS FROM /LiveData based on your ESP32 code
+  function updateLiveData(data) {
     if (!data) return;
     
-    const t = Number.isFinite(Number(data.Temperature)) ? Number(data.Temperature) : null;
-    const h = Number.isFinite(Number(data.Humidity)) ? Number(data.Humidity) : null;
+    const t = Number.isFinite(Number(data.temperatureC)) ? Number(data.temperatureC) : null;
+    const h = Number.isFinite(Number(data.humidityPct)) ? Number(data.humidityPct) : null;
 
     $("temperature").textContent = t !== null ? t.toFixed(1) : "--";
     $("humidity").textContent = h !== null ? h.toFixed(0) : "--";
-    $("lastUpdated").textContent = safeText(data.UpdatedAt, new Date().toLocaleTimeString());
+    $("lastUpdated").textContent = new Date().toLocaleTimeString();
+    $("totalFaults").textContent = data.faultsSinceBoot ?? 0;
 
     // Push to Chart
     if (t !== null && h !== null) {
@@ -351,23 +350,37 @@
     }
   }
 
-  // READS FROM /SystemStatus based on your ESP32 code
-  function updateStatus(data) {
+  // READS FROM /Prediction based on your ESP32 code
+  function updatePrediction(data) {
     if (!data) return;
-    const hv = safeText(data.HV_Status, "UNKNOWN").toUpperCase();
-    const relay = safeText(data.Relay, "UNKNOWN").toUpperCase();
-    const wifi = safeText(data.WiFi_Status, "UNKNOWN").toUpperCase();
+    const risk = safeText(data.riskLevel, "UNKNOWN").toUpperCase();
+    $("riskLevel").textContent = risk;
     
-    $("hvStatus").textContent = hv;
-    $("relayStatus").textContent = relay;
-    $("wifiStatus").textContent = wifi;
-    $("protectionState").textContent = hv === "FAULT" ? "FAULT" : hv === "NORMAL" ? "NORMAL" : "--";
+    if (risk === "HIGH") setPill("riskPill", "HIGH RISK", "bad");
+    else if (risk === "MEDIUM") setPill("riskPill", "MEDIUM RISK", "warn");
+    else if (risk === "LOW") setPill("riskPill", "LOW RISK", "ok");
+    else setPill("riskPill", "UNKNOWN", "neutral");
+  }
+
+  // READS FROM /Relay and /Indicators based on your ESP32 code
+  function updateStatus(relayData, ledData, liveData) {
+    const relay = safeText(relayData?.state, "UNKNOWN").toUpperCase();
+    const led = safeText(ledData?.activeLED, "UNKNOWN").toUpperCase();
+    const sysStatus = safeText(liveData?.status, "UNKNOWN").toUpperCase();
+
+    $("relayStatus").textContent = relay === "ON" ? "POWERED" : "ISOLATED";
+    $("ledStatus").textContent = led;
+    $("protectionState").textContent = sysStatus === "TRIPPED" ? "FAULT" : "NORMAL";
+
+    setPill("relayPill", relay, relay === "ON" ? "ok" : "bad");
     
-    setPill("hvPill", hv, hv === "FAULT" ? "bad" : hv === "NORMAL" ? "ok" : "neutral");
-    setPill("relayPill", relay, relay === "TRIPPED" ? "bad" : relay === "NORMAL" ? "ok" : "neutral");
-    setPill("wifiPill", wifi, wifi === "CONNECTED" ? "ok" : wifi === "DISCONNECTED" ? "bad" : "neutral");
-    setPill("systemPill", hv === "FAULT" ? "FAULT DETECTED" : hv === "NORMAL" ? "SYSTEM NORMAL" : "STATUS UNKNOWN",
-      hv === "FAULT" ? "bad" : hv === "NORMAL" ? "ok" : "neutral");
+    if (led === "GREEN") setPill("ledPill", "GREEN", "ok");
+    else if (led === "YELLOW") setPill("ledPill", "YELLOW", "warn");
+    else if (led === "RED") setPill("ledPill", "RED", "bad");
+    else setPill("ledPill", "UNKNOWN", "neutral");
+
+    setPill("systemPill", sysStatus === "TRIPPED" ? "FAULT DETECTED" : "SYSTEM NORMAL",
+      sysStatus === "TRIPPED" ? "bad" : "ok");
   }
 
   function normalizeFaults(data) {
@@ -389,7 +402,7 @@
     const status = $("statusFilter").value;
     const order = $("sortOrder").value;
     let rows = allFaults.filter(f => {
-      const haystack = [f.faultID, f.date, f.time, f.timestamp, f.reason, f.status].join(" ").toLowerCase();
+      const haystack = [f.faultID, f.timestamp, f.riskAtFault].join(" ").toLowerCase();
       const statusMatch = status === "all" || String(f.hvStatus || "").toUpperCase() === status;
       return haystack.includes(query) && statusMatch;
     });
@@ -404,11 +417,10 @@
     }
     tbody.innerHTML = rows.map(f => {
       const fault = String(f.hvStatus || "FAULT").toUpperCase() === "FAULT";
-      const dateTime = f.timestamp || [f.date, f.time].filter(Boolean).join(" ");
       return `<tr>
         <td><span class="fault-id">#${escapeHtml(f.faultID)}</span></td>
-        <td>${escapeHtml(dateTime || "--")}</td>
-        <td><span class="reason"><span class="reason-icon">ϟ</span>${escapeHtml(f.reason || f.status || "High Voltage Event")}</span></td>
+        <td>${escapeHtml(f.timestamp || "--")}</td>
+        <td><span class="reason"><span class="reason-icon">ϟ</span>${escapeHtml(f.riskAtFault || "UNKNOWN")}</span></td>
         <td>${formatNumber(f.temperature, " °C")}</td>
         <td>${formatNumber(f.humidity, " %")}</td>
         <td><span class="pill ${fault ? "bad" : "ok"}">${escapeHtml(f.hvStatus || "UNKNOWN")}</span></td>
@@ -428,8 +440,8 @@
   
   function exportCSV() {
     if (!allFaults.length) { toast("No fault records available to export."); return; }
-    const headers = ["Fault ID","Date","Time","Timestamp","Reason","Temperature","Humidity","HV Status","Relay Status","WiFi Status","Status","Uptime"];
-    const keys = ["faultID","date","time","timestamp","reason","temperature","humidity","hvStatus","relayStatus","wifiStatus","status","uptime"];
+    const headers = ["Fault ID","Timestamp","Risk At Fault","Temperature","Humidity","HV Status","Relay Status","WiFi Status"];
+    const keys = ["faultID","timestamp","riskAtFault","temperature","humidity","hvStatus","relayStatus","wifiStatus"];
     const quote = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
     const csv = [headers.map(quote).join(","), ...allFaults.map(f => keys.map(k => quote(f[k])).join(","))].join("\r\n");
     const blob = new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8;"});
@@ -463,9 +475,30 @@
       setConnection(!!snap.val(), snap.val() ? "Connected" : "Reconnecting");
     });
     
-    // LISTENING TO EXACT PATHS FROM YOUR ESP32
-    onValue(ref(db, "SensorData"), snap => updateSensor(snap.val()), err => toast("Sensor read error: " + err.message));
-    onValue(ref(db, "SystemStatus"), snap => updateStatus(snap.val()), err => toast("Status read error: " + err.message));
+    // Listen to exact paths written by ESP32
+    let currentLive = null;
+    let currentRelay = null;
+    let currentLED = null;
+
+    onValue(ref(db, "LiveData"), snap => {
+      currentLive = snap.val();
+      updateLiveData(currentLive); 
+      updateStatus(currentRelay, currentLED, currentLive);
+    }, err => toast("LiveData read error: " + err.message));
+
+    onValue(ref(db, "Prediction"), snap => {
+      updatePrediction(snap.val());
+    }, err => toast("Prediction read error: " + err.message));
+
+    onValue(ref(db, "Relay"), snap => {
+      currentRelay = snap.val();
+      updateStatus(currentRelay, currentLED, currentLive);
+    }, err => toast("Relay read error: " + err.message));
+
+    onValue(ref(db, "Indicators"), snap => {
+      currentLED = snap.val();
+      updateStatus(currentRelay, currentLED, currentLive);
+    }, err => toast("Indicators read error: " + err.message));
     
     onValue(ref(db, "FaultLogs"), snap => {
       const value = snap.val() || {};
