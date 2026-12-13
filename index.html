@@ -163,23 +163,23 @@
         <div class="metric-foot">Relative humidity</div>
       </article>
       <article class="card metric">
-        <div class="metric-top"><span class="metric-label">TOTAL FAULTS</span><span class="metric-icon red">ϟ</span></div>
-        <div class="metric-value" id="totalFaults">0</div>
-        <div class="metric-foot">Recorded high-voltage events</div>
+        <div class="metric-top"><span class="metric-label">RAIN INTENSITY</span><span class="metric-icon blue">☂</span></div>
+        <div class="metric-value" id="rainRaw">--</div>
+        <div class="metric-foot">Raw ADC value (0-4095)</div>
       </article>
       <article class="card metric">
-        <div class="metric-top"><span class="metric-label">PROTECTION STATE</span><span class="metric-icon green">⛨</span></div>
-        <div class="metric-value" style="font-size:21px" id="protectionState">--</div>
-        <div class="metric-foot">High-voltage detection status</div>
+        <div class="metric-top"><span class="metric-label">LIGHT LEVEL</span><span class="metric-icon amber">☀</span></div>
+        <div class="metric-value" id="ldrRaw">--</div>
+        <div class="metric-foot">Raw ADC value</div>
       </article>
     </section>
 
     <div class="section-heading">
-      <div><h2>Equipment status</h2><div class="section-caption">Live state reported by the controller</div></div>
+      <div><h2>Protection status</h2><div class="section-caption">Live state reported by the controller</div></div>
     </div>
     <section class="status-grid">
       <article class="card status-card">
-        <div><div class="status-title">AI RISK LEVEL</div><div class="status-value" id="riskLevel">--</div><div class="status-desc">Calculated by ESP32</div></div>
+        <div><div class="status-title">AI LIGHTNING RISK</div><div class="status-value" id="riskLevel">--</div><div class="status-desc">Current predicted risk level</div></div>
         <span class="pill neutral" id="riskPill">UNKNOWN</span>
       </article>
       <article class="card status-card">
@@ -187,8 +187,8 @@
         <span class="pill neutral" id="relayPill">UNKNOWN</span>
       </article>
       <article class="card status-card">
-        <div><div class="status-title">ACTIVE LED</div><div class="status-value" id="ledStatus">--</div><div class="status-desc">Hardware indicator state</div></div>
-        <span class="pill neutral" id="ledPill">UNKNOWN</span>
+        <div><div class="status-title">SYSTEM FAULTS</div><div class="status-value" id="totalFaults">0</div><div class="status-desc">Total recorded events</div></div>
+        <span class="pill neutral" id="faultPill">NO FAULTS</span>
       </article>
     </section>
 
@@ -224,8 +224,8 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Fault ID</th><th>Timestamp</th><th>Risk @ Fault</th><th>Temp</th><th>Humidity</th><th>HV Status</th><th>Relay</th><th>Wi-Fi</th></tr></thead>
-            <tbody id="faultTable"><tr><td colspan="8"><div class="empty"><strong>Waiting for fault records</strong>Connect Firebase to load event history.</div></td></tr></tbody>
+            <thead><tr><th>Fault ID</th><th>Timestamp</th><th>Risk</th><th>Temp</th><th>Hum</th><th>Rain</th><th>LDR</th><th>HV</th><th>Relay</th></tr></thead>
+            <tbody id="faultTable"><tr><td colspan="9"><div class="empty"><strong>Waiting for fault records</strong>Connect Firebase to load event history.</div></td></tr></tbody>
           </table>
         </div>
         <div class="table-footer"><span id="showingText">Showing 0 records</span><span>Live data · Firebase</span></div>
@@ -324,15 +324,20 @@
     return value === undefined || value === null || value === "" ? fallback : String(value);
   }
   
-  // READS FROM /LiveData based on your ESP32 code
+  // READS ALL SENSOR DATA FROM /LiveData based on your ESP32 code
   function updateLiveData(data) {
     if (!data) return;
     
     const t = Number.isFinite(Number(data.temperatureC)) ? Number(data.temperatureC) : null;
     const h = Number.isFinite(Number(data.humidityPct)) ? Number(data.humidityPct) : null;
 
+    // Update top cards
     $("temperature").textContent = t !== null ? t.toFixed(1) : "--";
     $("humidity").textContent = h !== null ? h.toFixed(0) : "--";
+    $("rainRaw").textContent = data.rainRaw ?? "--";
+    $("ldrRaw").textContent = data.ldrRaw ?? "--";
+    
+    // Update totals & timestamps
     $("lastUpdated").textContent = new Date().toLocaleTimeString();
     $("totalFaults").textContent = data.faultsSinceBoot ?? 0;
 
@@ -348,6 +353,11 @@
       }
       liveChart.update('none');
     }
+
+    // Update System Pill
+    const sysStatus = safeText(data.status, "UNKNOWN").toUpperCase();
+    setPill("systemPill", sysStatus === "TRIPPED" ? "FAULT DETECTED" : "SYSTEM NORMAL",
+      sysStatus === "TRIPPED" ? "bad" : "ok");
   }
 
   // READS FROM /Prediction based on your ESP32 code
@@ -362,25 +372,12 @@
     else setPill("riskPill", "UNKNOWN", "neutral");
   }
 
-  // READS FROM /Relay and /Indicators based on your ESP32 code
-  function updateStatus(relayData, ledData, liveData) {
-    const relay = safeText(relayData?.state, "UNKNOWN").toUpperCase();
-    const led = safeText(ledData?.activeLED, "UNKNOWN").toUpperCase();
-    const sysStatus = safeText(liveData?.status, "UNKNOWN").toUpperCase();
-
+  // READS FROM /Relay based on your ESP32 code
+  function updateRelay(data) {
+    if (!data) return;
+    const relay = safeText(data.state, "UNKNOWN").toUpperCase();
     $("relayStatus").textContent = relay === "ON" ? "POWERED" : "ISOLATED";
-    $("ledStatus").textContent = led;
-    $("protectionState").textContent = sysStatus === "TRIPPED" ? "FAULT" : "NORMAL";
-
-    setPill("relayPill", relay, relay === "ON" ? "ok" : "bad");
-    
-    if (led === "GREEN") setPill("ledPill", "GREEN", "ok");
-    else if (led === "YELLOW") setPill("ledPill", "YELLOW", "warn");
-    else if (led === "RED") setPill("ledPill", "RED", "bad");
-    else setPill("ledPill", "UNKNOWN", "neutral");
-
-    setPill("systemPill", sysStatus === "TRIPPED" ? "FAULT DETECTED" : "SYSTEM NORMAL",
-      sysStatus === "TRIPPED" ? "bad" : "ok");
+    setPill("relayPill", relay === "ON" ? "POWERED" : "ISOLATED", relay === "ON" ? "ok" : "bad");
   }
 
   function normalizeFaults(data) {
@@ -410,11 +407,16 @@
       ? Number(b.faultID)-Number(a.faultID) : Number(a.faultID)-Number(b.faultID));
     $("logCount").textContent = `${allFaults.length} RECORD${allFaults.length === 1 ? "" : "S"}`;
     $("showingText").textContent = `Showing ${rows.length} of ${allFaults.length} records`;
+    
+    // Update fault count pill
+    setPill("faultPill", allFaults.length > 0 ? "EVENTS LOGGED" : "NO FAULTS", allFaults.length > 0 ? "warn" : "ok");
+
     const tbody = $("faultTable");
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="8"><div class="empty"><strong>${allFaults.length ? "No matching fault records" : "No fault events recorded yet"}</strong>${allFaults.length ? "Try changing your search or filter." : "New ESP32 fault events will appear here automatically."}</div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9"><div class="empty"><strong>${allFaults.length ? "No matching fault records" : "No fault events recorded yet"}</strong>${allFaults.length ? "Try changing your search or filter." : "New ESP32 fault events will appear here automatically."}</div></td></tr>`;
       return;
     }
+    
     tbody.innerHTML = rows.map(f => {
       const fault = String(f.hvStatus || "FAULT").toUpperCase() === "FAULT";
       return `<tr>
@@ -423,9 +425,10 @@
         <td><span class="reason"><span class="reason-icon">ϟ</span>${escapeHtml(f.riskAtFault || "UNKNOWN")}</span></td>
         <td>${formatNumber(f.temperature, " °C")}</td>
         <td>${formatNumber(f.humidity, " %")}</td>
+        <td>${formatNumber(f.rainRaw, "")}</td>
+        <td>${formatNumber(f.ldrRaw, "")}</td>
         <td><span class="pill ${fault ? "bad" : "ok"}">${escapeHtml(f.hvStatus || "UNKNOWN")}</span></td>
         <td>${escapeHtml(f.relayStatus || "--")}</td>
-        <td>${escapeHtml(f.wifiStatus || "--")}</td>
       </tr>`;
     }).join("");
   }
@@ -440,8 +443,8 @@
   
   function exportCSV() {
     if (!allFaults.length) { toast("No fault records available to export."); return; }
-    const headers = ["Fault ID","Timestamp","Risk At Fault","Temperature","Humidity","HV Status","Relay Status","WiFi Status"];
-    const keys = ["faultID","timestamp","riskAtFault","temperature","humidity","hvStatus","relayStatus","wifiStatus"];
+    const headers = ["Fault ID","Timestamp","Risk At Fault","Temperature","Humidity","Rain Raw","LDR Raw","HV Status","Relay Status"];
+    const keys = ["faultID","timestamp","riskAtFault","temperature","humidity","rainRaw","ldrRaw","hvStatus","relayStatus"];
     const quote = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
     const csv = [headers.map(quote).join(","), ...allFaults.map(f => keys.map(k => quote(f[k])).join(","))].join("\r\n");
     const blob = new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8;"});
@@ -476,34 +479,13 @@
     });
     
     // Listen to exact paths written by ESP32
-    let currentLive = null;
-    let currentRelay = null;
-    let currentLED = null;
-
-    onValue(ref(db, "LiveData"), snap => {
-      currentLive = snap.val();
-      updateLiveData(currentLive); 
-      updateStatus(currentRelay, currentLED, currentLive);
-    }, err => toast("LiveData read error: " + err.message));
-
-    onValue(ref(db, "Prediction"), snap => {
-      updatePrediction(snap.val());
-    }, err => toast("Prediction read error: " + err.message));
-
-    onValue(ref(db, "Relay"), snap => {
-      currentRelay = snap.val();
-      updateStatus(currentRelay, currentLED, currentLive);
-    }, err => toast("Relay read error: " + err.message));
-
-    onValue(ref(db, "Indicators"), snap => {
-      currentLED = snap.val();
-      updateStatus(currentRelay, currentLED, currentLive);
-    }, err => toast("Indicators read error: " + err.message));
+    onValue(ref(db, "LiveData"), snap => updateLiveData(snap.val()), err => toast("LiveData read error: " + err.message));
+    onValue(ref(db, "Prediction"), snap => updatePrediction(snap.val()), err => toast("Prediction read error: " + err.message));
+    onValue(ref(db, "Relay"), snap => updateRelay(snap.val()), err => toast("Relay read error: " + err.message));
     
     onValue(ref(db, "FaultLogs"), snap => {
       const value = snap.val() || {};
       allFaults = normalizeFaults(value);
-      $("totalFaults").textContent = safeText(value.totalFaults, allFaults.length);
       renderFaults();
     }, err => toast("Fault log read error: " + err.message));
     
