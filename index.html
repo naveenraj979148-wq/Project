@@ -10,18 +10,15 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg-dark: #0b0f19;
-      --bg-panel: rgba(18, 25, 41, 0.7);
+      --bg-dark: #0a0f1c;
+      --bg-panel: rgba(18, 26, 45, 0.6);
       --border: rgba(255, 255, 255, 0.08);
-      --text-main: #f1f5f9;
+      --text-main: #f8fafc;
       --text-muted: #94a3b8;
       --accent: #3b82f6;
-      --accent-glow: rgba(59, 130, 246, 0.4);
       --success: #10b981;
-      --success-glow: rgba(16, 185, 129, 0.2);
       --warning: #f59e0b;
       --danger: #ef4444;
-      --danger-glow: rgba(239, 68, 68, 0.2);
       --radius: 16px;
     }
 
@@ -29,8 +26,8 @@
     body {
       background-color: var(--bg-dark);
       background-image: 
-        radial-gradient(circle at 15% 50%, rgba(59, 130, 246, 0.08), transparent 25%),
-        radial-gradient(circle at 85% 30%, rgba(239, 68, 68, 0.05), transparent 25%);
+        radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.1), transparent 30%),
+        radial-gradient(circle at 90% 80%, rgba(239, 68, 68, 0.05), transparent 30%);
       color: var(--text-main);
       font-family: 'Inter', sans-serif;
       min-height: 100vh;
@@ -38,114 +35,94 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* TOP NAVIGATION BAR */
+    /* TOP NAVIGATION */
     .topbar {
       display: flex; justify-content: space-between; align-items: center;
-      padding-bottom: 20px; margin-bottom: 24px;
-      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px; margin-bottom: 24px; border-bottom: 1px solid var(--border);
     }
     .brand { display: flex; align-items: center; gap: 14px; }
     .brand-icon {
       width: 42px; height: 42px; border-radius: 12px;
       background: linear-gradient(135deg, #3b82f6, #8b5cf6);
       display: grid; place-items: center; font-size: 20px;
-      box-shadow: 0 4px 20px var(--accent-glow);
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
     }
     .brand h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.5px; }
-    .brand p { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+    .brand p { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
     
-    .status-group { display: flex; gap: 16px; align-items: center; }
+    .status-group { display: flex; gap: 16px; }
     .status-badge {
       display: flex; align-items: center; gap: 8px;
       background: var(--bg-panel); border: 1px solid var(--border);
       padding: 8px 16px; border-radius: 99px; font-size: 0.8rem; font-weight: 600;
+      backdrop-filter: blur(10px);
     }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
     .dot.active { background: var(--success); box-shadow: 0 0 10px var(--success); }
     .dot.offline { background: var(--danger); }
 
-    /* MAIN LAYOUT GRID */
-    .grid {
-      display: grid;
-      grid-template-columns: 320px 1fr;
-      gap: 20px;
-    }
-
-    /* PANELS (Glassmorphism) */
+    /* MAIN LAYOUT */
+    .grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
     .panel {
-      background: var(--bg-panel);
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
+      background: var(--bg-panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
     }
     .panel-title {
       font-size: 0.75rem; font-weight: 700; color: var(--text-muted);
-      text-transform: uppercase; letter-spacing: 1px;
-      margin-bottom: 20px; display: flex; align-items: center; gap: 8px;
+      text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px;
     }
 
-    /* LEFT COLUMN: AI PREDICTION & SYSTEM STATUS */
+    /* LEFT COLUMN */
     .left-col { display: flex; flex-direction: column; gap: 20px; }
     
-    .risk-display {
-      display: flex; flex-direction: column; align-items: center; text-align: center;
-      padding: 24px 0;
-    }
+    .risk-display { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 10px 0; }
     .risk-gauge {
-      width: 140px; height: 140px; border-radius: 50%;
-      display: grid; place-items: center; position: relative;
+      width: 140px; height: 140px; border-radius: 50%; display: grid; place-items: center; position: relative;
       background: conic-gradient(var(--success) 0deg 360deg);
-      box-shadow: 0 0 30px var(--success-glow);
       transition: all 0.5s ease;
     }
-    .risk-gauge::after {
-      content: ''; position: absolute; inset: 10px; border-radius: 50%;
-      background: var(--bg-panel); z-index: 1;
-    }
+    .risk-gauge::after { content: ''; position: absolute; inset: 10px; border-radius: 50%; background: var(--bg-dark); z-index: 1; }
     .risk-value { position: relative; z-index: 2; font-size: 2rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
     .risk-label { font-size: 1rem; font-weight: 700; margin-top: 16px; color: var(--success); }
-    .risk-desc { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+    .risk-desc { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; line-height: 1.5; padding: 0 10px; }
 
-    .sys-status-list { display: flex; flex-direction: column; gap: 12px; }
     .sys-row {
       display: flex; justify-content: space-between; align-items: center;
       padding: 14px 16px; background: rgba(0,0,0,0.2); border-radius: 10px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border); margin-bottom: 10px;
     }
+    .sys-row:last-child { margin-bottom: 0; }
     .sys-row span:first-child { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
     .sys-row span:last-child { font-size: 0.9rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
 
-    /* RIGHT COLUMN: SENSORS, CHART, TABLE */
+    /* RIGHT COLUMN */
     .right-col { display: flex; flex-direction: column; gap: 20px; }
 
-    /* SENSOR GRID */
+    /* SENSOR CARDS (With Dynamic Color Glows) */
     .sensor-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
     .sensor-card {
       background: var(--bg-panel); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 20px;
-      position: relative; overflow: hidden;
+      border-radius: var(--radius); padding: 20px; position: relative; overflow: hidden;
+      transition: all 0.3s ease;
     }
-    .sensor-card::before {
-      content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
-      background: var(--accent);
-    }
-    .sensor-card.temp::before { background: var(--warning); }
-    .sensor-card.hum::before { background: var(--accent); }
-    .sensor-card.rain::before { background: #8b5cf6; }
-    .sensor-card.ldr::before { background: #f97316; }
     
-    .sensor-label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
-    .sensor-val {
-      font-size: 1.8rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;
-      margin-top: 12px; display: flex; align-items: baseline; gap: 4px;
+    /* Progress Bar for Analog Sensors */
+    .sensor-bar-track {
+      width: 100%; height: 4px; background: rgba(255,255,255,0.1);
+      border-radius: 2px; margin-top: 16px; overflow: hidden;
     }
+    .sensor-bar-fill {
+      height: 100%; width: 0%; border-radius: 2px; transition: width 0.4s ease, background 0.4s ease;
+    }
+
+    .sensor-label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .sensor-val { font-size: 1.8rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; margin-top: 8px; display: flex; align-items: baseline; gap: 4px; }
     .sensor-unit { font-size: 0.9rem; color: var(--text-muted); font-weight: 500; }
-    .sensor-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 6px; }
+    .sensor-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; display: flex; justify-content: space-between; }
 
     /* CHART PANEL */
-    .chart-panel { padding: 24px; height: 340px; display: flex; flex-direction: column; }
+    .chart-panel { padding: 24px; height: 320px; display: flex; flex-direction: column; }
     .chart-wrap { flex: 1; position: relative; width: 100%; margin-top: 10px; }
 
     /* TABLE PANEL */
@@ -158,20 +135,18 @@
     .input-control {
       background: rgba(0,0,0,0.3); border: 1px solid var(--border);
       color: var(--text-main); padding: 8px 12px; border-radius: 8px;
-      font-size: 0.8rem; outline: none; font-family: inherit;
+      font-size: 0.8rem; outline: none;
     }
     .input-control:focus { border-color: var(--accent); }
     .btn {
       background: var(--accent); color: #fff; border: none;
       padding: 8px 16px; border-radius: 8px; font-size: 0.8rem;
       font-weight: 600; cursor: pointer; transition: opacity 0.2s;
-      display: flex; align-items: center; gap: 6px;
     }
     .btn:hover { opacity: 0.8; }
-    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
 
-    .table-wrap { overflow-x: auto; flex: 1; max-height: 400px; }
-    table { width: 100%; border-collapse: collapse; min-width: 900px; text-align: left; }
+    .table-wrap { overflow-x: auto; max-height: 400px; }
+    table { width: 100%; border-collapse: collapse; min-width: 850px; text-align: left; }
     th {
       background: rgba(0,0,0,0.2); padding: 14px 24px; font-size: 0.7rem;
       text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted);
@@ -180,18 +155,14 @@
     td { padding: 14px 24px; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
     tr:hover td { background: rgba(255,255,255,0.02); }
     
-    .pill {
-      display: inline-flex; padding: 4px 10px; border-radius: 99px;
-      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px;
-    }
-    .pill-ok { background: var(--success-glow); color: var(--success); }
-    .pill-warn { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
-    .pill-bad { background: var(--danger-glow); color: var(--danger); }
+    .pill { display: inline-flex; padding: 4px 10px; border-radius: 99px; font-size: 0.7rem; font-weight: 700; }
+    .pill-ok { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+    .pill-warn { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+    .pill-bad { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
 
     .empty-state { padding: 60px 20px; text-align: center; color: var(--text-muted); }
     .empty-state h3 { color: var(--text-main); margin-bottom: 8px; }
 
-    /* UTILS & RESPONSIVE */
     .mono { font-family: 'JetBrains Mono', monospace; }
     @media (max-width: 1024px) {
       .grid { grid-template-columns: 1fr; }
@@ -203,11 +174,10 @@
     }
     
     .toast {
-      position: fixed; bottom: 24px; right: 24px; background: var(--text-main);
-      color: var(--bg-dark); padding: 12px 20px; border-radius: 10px;
-      font-weight: 600; font-size: 0.85rem; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-      transform: translateY(100px); opacity: 0; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 100;
+      position: fixed; bottom: 24px; right: 24px; background: var(--text-main); color: var(--bg-dark);
+      padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 0.85rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: translateY(100px); opacity: 0;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); z-index: 100;
     }
     .toast.show { transform: translateY(0); opacity: 1; }
   </style>
@@ -224,89 +194,78 @@
     </div>
   </div>
   <div class="status-group">
-    <div class="status-badge">
-      <span class="dot" id="dbDot"></span> <span id="dbStatus">Connecting...</span>
-    </div>
-    <div class="status-badge">
-      <span class="dot" id="lastUpdateDot"></span> <span id="lastUpdate">Waiting for data</span>
-    </div>
+    <div class="status-badge"><span class="dot" id="dbDot"></span> <span id="dbStatus">Connecting...</span></div>
+    <div class="status-badge"><span class="dot" id="lastUpdateDot"></span> <span id="lastUpdate">Waiting for data</span></div>
   </div>
 </header>
 
-<!-- MAIN GRID -->
+<!-- MAIN LAYOUT -->
 <div class="grid">
 
-  <!-- LEFT COLUMN: AI & STATUS -->
+  <!-- LEFT COLUMN -->
   <div class="left-col">
-    <!-- AI Risk Prediction -->
     <div class="panel">
       <div class="panel-title">AI Lightning Prediction</div>
       <div class="risk-display">
-        <div class="risk-gauge" id="riskGauge">
-          <span class="risk-value" id="riskScore">--</span>
-        </div>
-        <div class="risk-label" id="riskLevelText" style="color: var(--success);">LOW RISK</div>
+        <div class="risk-gauge" id="riskGauge"><span class="risk-value" id="riskScore">--</span></div>
+        <div class="risk-label" id="riskLevelText">LOW RISK</div>
         <div class="risk-desc" id="riskDescText">Conditions are normal.</div>
       </div>
     </div>
 
-    <!-- System Status -->
     <div class="panel">
       <div class="panel-title">Equipment Status</div>
-      <div class="sys-status-list">
-        <div class="sys-row">
-          <span>Protection State</span>
-          <span id="sysStatus" style="color: var(--success);">NORMAL</span>
-        </div>
-        <div class="sys-row">
-          <span>Isolation Relay</span>
-          <span id="relayStatus" style="color: var(--success);">POWERED</span>
-        </div>
-        <div class="sys-row">
-          <span>Active LED</span>
-          <span id="ledStatus" style="color: var(--success);">GREEN</span>
-        </div>
-        <div class="sys-row">
-          <span>Total Faults</span>
-          <span id="totalFaults" class="mono">0</span>
-        </div>
-      </div>
+      <div class="sys-row"><span>Protection State</span><span id="sysStatus">NORMAL</span></div>
+      <div class="sys-row"><span>Isolation Relay</span><span id="relayStatus">POWERED</span></div>
+      <div class="sys-row"><span>Active LED</span><span id="ledStatus">GREEN</span></div>
+      <div class="sys-row"><span>Total Faults</span><span id="totalFaults" class="mono">0</span></div>
     </div>
   </div>
 
-  <!-- RIGHT COLUMN: SENSORS, CHART, TABLE -->
+  <!-- RIGHT COLUMN -->
   <div class="right-col">
     
     <!-- SENSOR GRID -->
     <div class="sensor-grid">
+      
+      <!-- Temperature (Direct Reading) -->
       <div class="sensor-card temp">
         <div class="sensor-label">Temperature</div>
         <div class="sensor-val"><span id="valTemp">--</span> <span class="sensor-unit">°C</span></div>
-        <div class="sensor-sub">DHT11 Sensor</div>
+        <div class="sensor-sub">DHT11 Sensor <span id="tempStatus">OFFLINE</span></div>
+        <div class="sensor-bar-track"><div class="sensor-bar-fill" id="barTemp" style="background:var(--warning)"></div></div>
       </div>
+
+      <!-- Humidity (Direct Reading) -->
       <div class="sensor-card hum">
         <div class="sensor-label">Humidity</div>
         <div class="sensor-val"><span id="valHum">--</span> <span class="sensor-unit">%</span></div>
-        <div class="sensor-sub">Relative Humidity</div>
+        <div class="sensor-sub">Relative Humidity <span id="humStatus">OFFLINE</span></div>
+        <div class="sensor-bar-track"><div class="sensor-bar-fill" id="barHum" style="background:var(--accent)"></div></div>
       </div>
+
+      <!-- Rain (Inverted: 4095 -> 0%, 0 -> 100%) -->
       <div class="sensor-card rain">
-        <div class="sensor-label">Rain Level</div>
-        <div class="sensor-val"><span id="valRain">--</span></div>
-        <div class="sensor-sub">Raw ADC (0-4095)</div>
+        <div class="sensor-label">Rain Intensity</div>
+        <div class="sensor-val"><span id="valRain">--</span> <span class="sensor-unit">%</span></div>
+        <div class="sensor-sub">ADC: <span id="rawRain">--</span></div>
+        <div class="sensor-bar-track"><div class="sensor-bar-fill" id="barRain"></div></div>
       </div>
+
+      <!-- LDR (Inverted: 4095 -> 0%, 0 -> 100%) -->
       <div class="sensor-card ldr">
-        <div class="sensor-label">Light (LDR)</div>
-        <div class="sensor-val"><span id="valLdr">--</span></div>
-        <div class="sensor-sub">Raw ADC Value</div>
+        <div class="sensor-label">Light Level</div>
+        <div class="sensor-val"><span id="valLdr">--</span> <span class="sensor-unit">%</span></div>
+        <div class="sensor-sub">ADC: <span id="rawLdr">--</span></div>
+        <div class="sensor-bar-track"><div class="sensor-bar-fill" id="barLdr"></div></div>
       </div>
+
     </div>
 
     <!-- LIVE CHART -->
     <div class="panel chart-panel">
       <div class="panel-title" style="margin-bottom:0;">Environmental Trends (Live)</div>
-      <div class="chart-wrap">
-        <canvas id="liveChart"></canvas>
-      </div>
+      <div class="chart-wrap"><canvas id="liveChart"></canvas></div>
     </div>
 
     <!-- FAULT TABLE -->
@@ -320,20 +279,15 @@
             <option value="FAULT">Fault</option>
             <option value="NORMAL">Normal</option>
           </select>
-          <button class="btn btn-outline" id="exportBtn">↓ CSV</button>
+          <button class="btn" id="exportBtn">↓ CSV</button>
         </div>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Fault ID</th>
-              <th>Timestamp</th>
-              <th>Risk @ Fault</th>
-              <th>Temp</th>
-              <th>Humidity</th>
-              <th>HV Status</th>
-              <th>Relay</th>
+              <th>Fault ID</th><th>Timestamp</th><th>Risk @ Fault</th>
+              <th>Temp</th><th>Humidity</th><th>HV Status</th><th>Relay</th>
             </tr>
           </thead>
           <tbody id="faultTableBody">
@@ -348,10 +302,10 @@
 
 <div class="toast" id="toast">Toast Notification</div>
 
-<!-- FIREBASE & LOGIC -->
+<!-- FIREBASE LOGIC -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-  import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
+  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
   import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 
   const firebaseConfig = {
@@ -368,7 +322,6 @@
   let db;
   let allFaults = [];
 
-  // --- Toast ---
   function showToast(msg) {
     const t = $("toast"); t.textContent = msg; t.classList.add("show");
     setTimeout(() => t.classList.remove("show"), 3000);
@@ -408,32 +361,69 @@
   function updateLiveData(data) {
     if (!data) return;
 
-    const t = Number(data.temperatureC) || 0;
-    const h = Number(data.humidityPct) || 0;
-
-    // Update UI Numbers
-    $("valTemp").textContent = t.toFixed(1);
-    $("valHum").textContent = h.toFixed(0);
-    $("valRain").textContent = data.rainRaw ?? "--";
-    $("valLdr").textContent = data.ldrRaw ?? "--";
-    $("totalFaults").textContent = data.faultsSinceBoot ?? 0;
-
-    // Timestamp UI
-    $("lastUpdate").textContent = "Updated: " + new Date().toLocaleTimeString();
-    $("lastUpdateDot").className = "dot active";
-
-    // Update Chart
-    if (data.temperatureC !== undefined && data.humidityPct !== undefined) {
+    // 1. Temperature (Direct from DHT11)
+    const t = Number(data.temperatureC);
+    if (!isNaN(t)) {
+      $("valTemp").textContent = t.toFixed(1);
+      $("tempStatus").textContent = "OK";
+      $("tempStatus").style.color = "var(--success)";
+      $("barTemp").style.width = Math.min(Math.max((t / 50) * 100, 0), 100) + "%";
+      
+      // Update chart
       chartLabels.push(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       tempData.push(t);
-      humData.push(h);
-      while (chartLabels.length > MAX_POINTS) {
-        chartLabels.shift(); tempData.shift(); humData.shift();
-      }
+      while (chartLabels.length > MAX_POINTS) { chartLabels.shift(); tempData.shift(); }
       liveChart.update('none');
     }
 
-    // Update System Status
+    // 2. Humidity (Direct from DHT11)
+    const h = Number(data.humidityPct);
+    if (!isNaN(h)) {
+      $("valHum").textContent = h.toFixed(0);
+      $("humStatus").textContent = "OK";
+      $("humStatus").style.color = "var(--success)";
+      $("barHum").style.width = Math.min(Math.max(h, 0), 100) + "%";
+      
+      // Update chart
+      humData.push(h);
+      while (humData.length > MAX_POINTS) { humData.shift(); }
+    }
+
+    // 3. Rain (Inverted: 4095 -> 0%, 0 -> 100%)
+    const r = Number(data.rainRaw);
+    if (!isNaN(r)) {
+      $("rawRain").textContent = r;
+      // Invert math: 4095 is dry (0%), 0 is wet (100%)
+      const rainPct = Math.min(Math.max(((4095 - r) / 4095) * 100, 0), 100);
+      $("valRain").textContent = rainPct.toFixed(0);
+      
+      // Dynamic Rain Color (0% = transparent, 100% = deep blue)
+      $("barRain").style.width = rainPct + "%";
+      $("barRain").style.background = `rgba(59, 130, 246, ${0.2 + (rainPct / 100) * 0.8})`;
+      $("barRain").style.boxShadow = rainPct > 30 ? `0 0 10px rgba(59, 130, 246, 0.5)` : 'none';
+    }
+
+    // 4. LDR (Inverted: 4095 -> 0%, 0 -> 100%)
+    const l = Number(data.ldrRaw);
+    if (!isNaN(l)) {
+      $("rawLdr").textContent = l;
+      // Invert math: 4095 is dark (0%), 0 is bright (100%)
+      const ldrPct = Math.min(Math.max(((4095 - l) / 4095) * 100, 0), 100);
+      $("valLdr").textContent = ldrPct.toFixed(0);
+      
+      // Dynamic Light Color (0% = dark blue, 100% = bright gold)
+      $("barLdr").style.width = ldrPct + "%";
+      // Interpolate between dark blue and gold based on percentage
+      const color = ldrPct < 50 ? '#1e3a8a' : '#f59e0b'; 
+      $("barLdr").style.background = color;
+      $("barLdr").style.boxShadow = ldrPct > 30 ? `0 0 10px ${color}` : 'none';
+    }
+
+    // Timestamps & System Status
+    $("lastUpdate").textContent = "Updated: " + new Date().toLocaleTimeString();
+    $("lastUpdateDot").className = "dot active";
+    $("totalFaults").textContent = data.faultsSinceBoot ?? 0;
+
     const sys = String(data.status || "").toUpperCase();
     const isFault = sys === "TRIPPED";
     $("sysStatus").textContent = isFault ? "FAULT" : "NORMAL";
@@ -443,29 +433,19 @@
   function updatePrediction(data) {
     if (!data) return;
     const risk = String(data.riskLevel || "LOW").toUpperCase();
-    const score = data.score ?? "--";
-    
-    $("riskScore").textContent = score;
+    $("riskScore").textContent = data.score ?? "--";
     $("riskLevelText").textContent = risk + " RISK";
     
     let color = "var(--success)";
     let desc = "Conditions are normal. No imminent lightning threat detected.";
-    
-    if (risk === "HIGH") {
-      color = "var(--danger)";
-      desc = "High lightning probability! Load isolated. Disconnect sensitive devices.";
-    } else if (risk === "MEDIUM") {
-      color = "var(--warning)";
-      desc = "Elevated risk. Monitor conditions and prepare to disconnect.";
-    }
+    if (risk === "HIGH") { color = "var(--danger)"; desc = "High lightning probability! Load isolated. Disconnect sensitive devices."; }
+    else if (risk === "MEDIUM") { color = "var(--warning)"; desc = "Elevated risk. Monitor conditions and prepare to disconnect."; }
     
     $("riskLevelText").style.color = color;
     $("riskDescText").textContent = desc;
     
-    // Update Gauge
-    const gauge = $("riskGauge");
-    gauge.style.background = `conic-gradient(${color} 0deg ${risk === 'HIGH' ? '45' : risk === 'MEDIUM' ? '180' : '360'}deg, rgba(255,255,255,0.05) 0deg)`;
-    gauge.style.boxShadow = `0 0 30px ${color.replace('var(', '').replace(')', '')}40`;
+    const deg = risk === 'HIGH' ? '45' : risk === 'MEDIUM' ? '180' : '360';
+    $("riskGauge").style.background = `conic-gradient(${color} 0deg ${deg}deg, rgba(255,255,255,0.05) 0deg)`;
   }
 
   function updateRelay(data) {
@@ -483,7 +463,7 @@
     $("ledStatus").style.color = led === "GREEN" ? "var(--success)" : led === "YELLOW" ? "var(--warning)" : "var(--danger)";
   }
 
-  // --- Fault Table Logic ---
+  // --- Table Logic ---
   function normalizeFaults(data) {
     if (!data) return [];
     return Object.entries(data)
@@ -495,7 +475,6 @@
   function renderFaults() {
     const q = $("searchInput").value.trim().toLowerCase();
     const f = $("statusFilter").value;
-    
     let rows = allFaults.filter(x => {
       const matchQ = [x.faultID, x.timestamp, x.riskAtFault].join(" ").toLowerCase().includes(q);
       const matchF = f === "all" || String(x.hvStatus || "").toUpperCase() === f;
@@ -504,7 +483,7 @@
 
     const tbody = $("faultTableBody");
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><h3>No records found</h3>Try adjusting your filters or wait for a new event.</div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><h3>No records found</h3>Try adjusting your filters.</div></td></tr>`;
       return;
     }
 
@@ -512,7 +491,6 @@
       const isFault = String(x.hvStatus || "").toUpperCase() === "FAULT";
       const r = String(x.riskAtFault || "LOW").toUpperCase();
       const rClass = r === "HIGH" ? "pill-bad" : r === "MEDIUM" ? "pill-warn" : "pill-ok";
-      
       return `<tr>
         <td class="mono" style="color:var(--accent)">#${x.faultID}</td>
         <td>${x.timestamp || "--"}</td>
@@ -525,7 +503,6 @@
     }).join("");
   }
 
-  // --- Event Listeners ---
   $("searchInput").addEventListener("input", renderFaults);
   $("statusFilter").addEventListener("change", renderFaults);
   $("exportBtn").addEventListener("click", () => {
@@ -534,18 +511,15 @@
     const keys = ["faultID","timestamp","riskAtFault","temperature","humidity","hvStatus","relayStatus","wifiStatus"];
     const csv = [headers.join(","), ...allFaults.map(x => keys.map(k => `"${String(x[k] ?? "").replace(/"/g, '""')}"`).join(","))].join("\r\n");
     const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = `fault-log-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click(); URL.revokeObjectURL(url);
+    const a = document.createElement("a"); a.href = url; a.download = `fault-log-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url);
     showToast("CSV Exported successfully.");
   });
 
-  // --- Firebase Initialization ---
+  // --- Firebase Init ---
   try {
     const app = initializeApp(firebaseConfig);
     db = getDatabase(app);
-    const auth = getAuth(app);
-    signInAnonymously(auth).catch(() => {}); // Catch silently if anonymous is off but rules are public
+    signInAnonymously(getAuth(app)).catch(() => {});
 
     $("dbDot").className = "dot active";
     $("dbStatus").textContent = "Database Connected";
@@ -560,16 +534,11 @@
     onValue(ref(db, "Prediction"), snap => updatePrediction(snap.val()));
     onValue(ref(db, "Relay"), snap => updateRelay(snap.val()));
     onValue(ref(db, "Indicators"), snap => updateIndicators(snap.val()));
-    
-    onValue(ref(db, "FaultLogs"), snap => {
-      allFaults = normalizeFaults(snap.val());
-      renderFaults();
-    });
+    onValue(ref(db, "FaultLogs"), snap => { allFaults = normalizeFaults(snap.val()); renderFaults(); });
 
   } catch (err) {
     $("dbDot").className = "dot offline";
     $("dbStatus").textContent = "Configuration Error";
-    console.error(err);
     showToast("Firebase error: " + err.message);
   }
 </script>
