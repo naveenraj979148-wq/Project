@@ -244,6 +244,8 @@
   import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
   import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 
+  // The API key here works with the project-73c3c database URL. 
+  // If your ESP32 is pointing to project-29b9f, you MUST change this databaseURL to match!
   const firebaseConfig = {
     apiKey: "AIzaSyBaifmN2Id6vl-mI_8ti3aYs-nLy0X5_EM",
     authDomain: "project-73c3c.firebaseapp.com",
@@ -324,15 +326,16 @@
     return value === undefined || value === null || value === "" ? fallback : String(value);
   }
   
+  // READS FROM /SensorData based on your ESP32 code
   function updateSensor(data) {
     if (!data) return;
     
-    const t = Number.isFinite(Number(data.temperatureC)) ? Number(data.temperatureC) : null;
-    const h = Number.isFinite(Number(data.humidityPct)) ? Number(data.humidityPct) : null;
+    const t = Number.isFinite(Number(data.Temperature)) ? Number(data.Temperature) : null;
+    const h = Number.isFinite(Number(data.Humidity)) ? Number(data.Humidity) : null;
 
     $("temperature").textContent = t !== null ? t.toFixed(1) : "--";
     $("humidity").textContent = h !== null ? h.toFixed(0) : "--";
-    $("lastUpdated").textContent = new Date().toLocaleTimeString();
+    $("lastUpdated").textContent = safeText(data.UpdatedAt, new Date().toLocaleTimeString());
 
     // Push to Chart
     if (t !== null && h !== null) {
@@ -348,19 +351,23 @@
     }
   }
 
+  // READS FROM /SystemStatus based on your ESP32 code
   function updateStatus(data) {
     if (!data) return;
-    const systemStatus = safeText(data.status, "UNKNOWN").toUpperCase();
+    const hv = safeText(data.HV_Status, "UNKNOWN").toUpperCase();
+    const relay = safeText(data.Relay, "UNKNOWN").toUpperCase();
+    const wifi = safeText(data.WiFi_Status, "UNKNOWN").toUpperCase();
     
-    $("hvStatus").textContent = systemStatus === "TRIPPED" ? "FAULT" : "NORMAL";
-    $("relayStatus").textContent = systemStatus === "TRIPPED" ? "TRIPPED" : "POWERED";
-    $("wifiStatus").textContent = "CONNECTED";
-    $("protectionState").textContent = systemStatus === "TRIPPED" ? "FAULT" : "NORMAL";
+    $("hvStatus").textContent = hv;
+    $("relayStatus").textContent = relay;
+    $("wifiStatus").textContent = wifi;
+    $("protectionState").textContent = hv === "FAULT" ? "FAULT" : hv === "NORMAL" ? "NORMAL" : "--";
     
-    setPill("hvPill", systemStatus === "TRIPPED" ? "FAULT" : "NORMAL", systemStatus === "TRIPPED" ? "bad" : "ok");
-    setPill("relayPill", systemStatus === "TRIPPED" ? "TRIPPED" : "NORMAL", systemStatus === "TRIPPED" ? "bad" : "ok");
-    setPill("wifiPill", "CONNECTED", "ok");
-    setPill("systemPill", systemStatus === "TRIPPED" ? "FAULT DETECTED" : "SYSTEM NORMAL", systemStatus === "TRIPPED" ? "bad" : "ok");
+    setPill("hvPill", hv, hv === "FAULT" ? "bad" : hv === "NORMAL" ? "ok" : "neutral");
+    setPill("relayPill", relay, relay === "TRIPPED" ? "bad" : relay === "NORMAL" ? "ok" : "neutral");
+    setPill("wifiPill", wifi, wifi === "CONNECTED" ? "ok" : wifi === "DISCONNECTED" ? "bad" : "neutral");
+    setPill("systemPill", hv === "FAULT" ? "FAULT DETECTED" : hv === "NORMAL" ? "SYSTEM NORMAL" : "STATUS UNKNOWN",
+      hv === "FAULT" ? "bad" : hv === "NORMAL" ? "ok" : "neutral");
   }
 
   function normalizeFaults(data) {
@@ -382,7 +389,7 @@
     const status = $("statusFilter").value;
     const order = $("sortOrder").value;
     let rows = allFaults.filter(f => {
-      const haystack = [f.faultID, f.timestamp, f.hvStatus].join(" ").toLowerCase();
+      const haystack = [f.faultID, f.date, f.time, f.timestamp, f.reason, f.status].join(" ").toLowerCase();
       const statusMatch = status === "all" || String(f.hvStatus || "").toUpperCase() === status;
       return haystack.includes(query) && statusMatch;
     });
@@ -397,9 +404,10 @@
     }
     tbody.innerHTML = rows.map(f => {
       const fault = String(f.hvStatus || "FAULT").toUpperCase() === "FAULT";
+      const dateTime = f.timestamp || [f.date, f.time].filter(Boolean).join(" ");
       return `<tr>
         <td><span class="fault-id">#${escapeHtml(f.faultID)}</span></td>
-        <td>${escapeHtml(f.timestamp || "--")}</td>
+        <td>${escapeHtml(dateTime || "--")}</td>
         <td><span class="reason"><span class="reason-icon">ϟ</span>${escapeHtml(f.reason || f.status || "High Voltage Event")}</span></td>
         <td>${formatNumber(f.temperature, " °C")}</td>
         <td>${formatNumber(f.humidity, " %")}</td>
@@ -420,8 +428,8 @@
   
   function exportCSV() {
     if (!allFaults.length) { toast("No fault records available to export."); return; }
-    const headers = ["Fault ID","Timestamp","Reason","Temperature","Humidity","HV Status","Relay Status","WiFi Status"];
-    const keys = ["faultID","timestamp","reason","temperature","humidity","hvStatus","relayStatus","wifiStatus"];
+    const headers = ["Fault ID","Date","Time","Timestamp","Reason","Temperature","Humidity","HV Status","Relay Status","WiFi Status","Status","Uptime"];
+    const keys = ["faultID","date","time","timestamp","reason","temperature","humidity","hvStatus","relayStatus","wifiStatus","status","uptime"];
     const quote = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
     const csv = [headers.map(quote).join(","), ...allFaults.map(f => keys.map(k => quote(f[k])).join(","))].join("\r\n");
     const blob = new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8;"});
@@ -455,11 +463,9 @@
       setConnection(!!snap.val(), snap.val() ? "Connected" : "Reconnecting");
     });
     
-    onValue(ref(db, "LiveData"), snap => {
-      const data = snap.val();
-      updateSensor(data); 
-      updateStatus(data);
-    }, err => toast("Sensor read error: " + err.message));
+    // LISTENING TO EXACT PATHS FROM YOUR ESP32
+    onValue(ref(db, "SensorData"), snap => updateSensor(snap.val()), err => toast("Sensor read error: " + err.message));
+    onValue(ref(db, "SystemStatus"), snap => updateStatus(snap.val()), err => toast("Status read error: " + err.message));
     
     onValue(ref(db, "FaultLogs"), snap => {
       const value = snap.val() || {};
