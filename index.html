@@ -8,7 +8,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
   :root {
     --bg-0: #0b1020;
@@ -90,13 +89,6 @@
     position: relative; z-index: 1;
   }
   .icon { width: 16px; height: 16px; fill: var(--text-2); }
-  .value {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 2.1rem; font-weight: 700; letter-spacing: -1px;
-    line-height: 1.15;
-  }
-  .value small { font-size: 0.95rem; color: var(--text-2); font-weight: 500; margin-left: 4px; }
-  .sub { font-size: 0.78rem; color: var(--text-2); margin-top: 6px; }
 
   /* ============ RISK BANNER ============ */
   #riskBanner { grid-column: span 12; padding: 26px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
@@ -133,11 +125,47 @@
 
   /* ============ STAT CARDS ============ */
   .stat { grid-column: span 3; }
+  .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 2.1rem; font-weight: 700; letter-spacing: -1px;
+    line-height: 1.15;
+  }
+  .value small { font-size: 0.95rem; color: var(--text-2); font-weight: 500; margin-left: 4px; }
+  .sub { font-size: 0.78rem; color: var(--text-2); margin-top: 6px; }
 
-  /* ============ CHART - FIXED ============ */
-  .chart-card { grid-column: span 8; display: flex; flex-direction: column; }
-  /* Force a fixed height so Chart.js renders properly */
-  .chart-container { position: relative; height: 280px; width: 100%; margin-top: auto; }
+  /* ============ NEW SENSOR TELEMETRY PANEL ============ */
+  .telemetry-card { grid-column: span 8; display: flex; flex-direction: column; }
+  .telemetry-body {
+    display: flex; align-items: center; justify-content: space-around;
+    flex: 1; margin-top: 10px; gap: 20px; flex-wrap: wrap;
+  }
+  
+  /* Ring Gauge */
+  .ring-wrap { position: relative; width: 140px; height: 140px; }
+  .ring-svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+  .ring-bg { fill: none; stroke: var(--bg-3); stroke-width: 12; }
+  .ring-progress {
+    fill: none; stroke: var(--accent); stroke-width: 12;
+    stroke-linecap: round; stroke-dasharray: 377; stroke-dashoffset: 377;
+    transition: stroke-dashoffset 0.6s ease;
+  }
+  .ring-text {
+    position: absolute; inset: 0; display: flex;
+    flex-direction: column; align-items: center; justify-content: center;
+  }
+  .ring-text .num { font-family: 'JetBrains Mono', monospace; font-size: 1.8rem; font-weight: 800; line-height: 1; }
+  .ring-text .unit { font-size: 0.75rem; color: var(--text-2); font-weight: 600; text-transform: uppercase; margin-top: 4px; }
+
+  /* Progress Bars */
+  .bar-wrap { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 18px; }
+  .bar-group { display: flex; flex-direction: column; gap: 8px; }
+  .bar-header { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; color: var(--text-1); }
+  .bar-header span:last-child { font-family: 'JetBrains Mono', monospace; color: var(--text-0); font-weight: 700; }
+  .bar-track { height: 8px; background: var(--bg-3); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.6s ease; }
+  .bar-fill.green { background: var(--green); box-shadow: 0 0 10px rgba(34,197,94,0.4); }
+  .bar-fill.blue  { background: var(--accent); box-shadow: 0 0 10px rgba(79,140,255,0.4); }
+  .bar-fill.yellow{ background: var(--yellow); box-shadow: 0 0 10px rgba(245,158,11,0.4); }
 
   /* ============ SIDE PANEL ============ */
   .side { grid-column: span 4; display: flex; flex-direction: column; gap: 16px; }
@@ -231,7 +259,7 @@
   /* ============ RESPONSIVE ============ */
   @media (max-width: 1024px) {
     .stat { grid-column: span 6; }
-    .chart-card, .side { grid-column: span 12; }
+    .telemetry-card, .side { grid-column: span 12; }
   }
   @media (max-width: 560px) {
     body { padding: 14px; }
@@ -239,6 +267,7 @@
     .value { font-size: 1.7rem; }
     #riskBanner .level { font-size: 1.5rem; }
     .risk-gauge { width: 74px; height: 74px; }
+    .telemetry-body { flex-direction: column; }
   }
 
   ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -280,7 +309,7 @@
     <div><span class="risk-badge badge-muted" id="riskBadge">OFFLINE</span></div>
   </div>
 
-  <!-- STATS -->
+  <!-- STATS (Top Row) -->
   <div class="card stat">
     <h3><svg class="icon" viewBox="0 0 24 24"><path d="M12 2a1 1 0 0 1 1 1v7h6a1 1 0 0 1 1 1 9 9 0 1 1-9-9 1 1 0 0 1 1-1z"/></svg> Temperature</h3>
     <div class="value"><span id="temp">--</span><small>°C</small></div>
@@ -302,13 +331,45 @@
     <div class="sub">Raw ADC value</div>
   </div>
 
-  <!-- CHART -->
-  <div class="card chart-card">
-    <h3><svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18v-2H5V3H3zm4 10h2v5H7v-5zm4-6h2v11h-2V7zm4 3h2v8h-2v-8z"/></svg> Live Sensor Trends</h3>
+  <!-- NEW: SENSOR TELEMETRY PANEL (Replaces Chart) -->
+  <div class="card telemetry-card">
+    <h3><svg class="icon" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg> Environmental Telemetry</h3>
     
-    <!-- Hardcoded container height fixes the invisible graph bug -->
-    <div class="chart-container">
-      <canvas id="trendChart"></canvas>
+    <div class="telemetry-body">
+      <!-- Temp Ring Gauge -->
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 140 140">
+          <circle class="ring-bg" cx="70" cy="70" r="60"></circle>
+          <circle class="ring-progress" id="tempRing" cx="70" cy="70" r="60"></circle>
+        </svg>
+        <div class="ring-text">
+          <div class="num" id="ringTemp">--</div>
+          <div class="unit">°C</div>
+        </div>
+      </div>
+
+      <!-- Humidity & Rain Bars -->
+      <div class="bar-wrap">
+        <div class="bar-group">
+          <div class="bar-header">
+            <span>Humidity</span>
+            <span id="barHumVal">--%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill blue" id="barHum" style="width: 0%;"></div>
+          </div>
+        </div>
+        
+        <div class="bar-group">
+          <div class="bar-header">
+            <span>Rain Intensity (Inverted)</span>
+            <span id="barRainVal">--</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill yellow" id="barRain" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -351,7 +412,6 @@
           <option value="MEDIUM">MEDIUM only</option>
           <option value="LOW">LOW only</option>
         </select>
-        <button class="secondary" id="testDataBtn" style="color:var(--yellow); border-color:rgba(245,158,11,0.4);">🧪 Test Graph</button>
         <button class="secondary" id="refreshBtn">↻ Refresh</button>
         <button id="exportBtn">⬇ Export CSV</button>
       </div>
@@ -425,7 +485,11 @@ const el = {
   lastUpdate: $('lastUpdate'),
   faultTbody: $('faultTbody'), faultSearch: $('faultSearch'), riskFilter: $('riskFilter'),
   sumTotal: $('sumTotal'), sumHigh: $('sumHigh'),
-  sumTemp: $('sumTemp'), sumHum: $('sumHum'), sumLast: $('sumLast')
+  sumTemp: $('sumTemp'), sumHum: $('sumHum'), sumLast: $('sumLast'),
+  // Telemetry elements
+  tempRing: $('tempRing'), ringTemp: $('ringTemp'),
+  barHum: $('barHum'), barHumVal: $('barHumVal'),
+  barRain: $('barRain'), barRainVal: $('barRainVal')
 };
 
 /* ============================================================
@@ -478,17 +542,20 @@ function applyRisk(level, score) {
 }
 
 /* ============================================================
-   LIVE DATA
+   LIVE DATA & TELEMETRY UPDATES
 ============================================================ */
 let lastDeviceStamp = 0;
 
 db.ref('/LiveData').on('value', (snap) => {
   const d = snap.val() || {};
+  
+  // Top Stats
   el.temp.textContent = fmt(d.temperatureC, 1);
   el.hum.textContent  = fmt(d.humidityPct, 0);
   el.rain.textContent = d.rainRaw ?? '--';
   el.ldr.textContent  = d.ldrRaw ?? '--';
   el.faultCount.textContent = d.faultsSinceBoot ?? 0;
+  
   el.tempSub.textContent = d.dhtOK ? 'DHT11 • OK' : 'DHT11 • error';
   el.tempSub.style.color = d.dhtOK ? 'var(--text-2)' : 'var(--red)';
 
@@ -497,9 +564,36 @@ db.ref('/LiveData').on('value', (snap) => {
   el.devStatus.textContent = 'Device online';
   el.lastUpdate.textContent = new Date().toLocaleTimeString();
 
-  // Push to graph
-  if (d.temperatureC != null && d.humidityPct != null) {
-    chartPush(d.temperatureC, d.humidityPct);
+  // ----- UPDATE TELEMETRY PANEL -----
+  
+  // 1. Temperature Ring (0°C to 50°C mapped to 0-100% circle)
+  if (d.temperatureC != null) {
+    const t = Number(d.temperatureC);
+    el.ringTemp.textContent = t.toFixed(1);
+    // Max arc is 377 (circumference). 50°C = full circle.
+    const pct = Math.min(Math.max(t / 50, 0), 1);
+    el.tempRing.style.strokeDashoffset = 377 - (377 * pct);
+    
+    // Change ring color based on temperature
+    if (t > 35) el.tempRing.style.stroke = 'var(--red)';
+    else if (t > 28) el.tempRing.style.stroke = 'var(--yellow)';
+    else el.tempRing.style.stroke = 'var(--accent)';
+  }
+
+  // 2. Humidity Bar (0% to 100%)
+  if (d.humidityPct != null) {
+    const h = Number(d.humidityPct);
+    el.barHumVal.textContent = h.toFixed(0) + '%';
+    el.barHum.style.width = Math.min(Math.max(h, 0), 100) + '%';
+  }
+
+  // 3. Rain Bar (Inverted: 4095 is dry, 0 is wet. We want the bar to fill up when it rains)
+  if (d.rainRaw != null) {
+    const r = Number(d.rainRaw);
+    el.barRainVal.textContent = r;
+    // Invert value: lower ADC means more rain. Map 4095->0% and 0->100%
+    const rainPct = Math.min(Math.max((4095 - r) / 4095 * 100, 0), 100);
+    el.barRain.style.width = rainPct + '%';
   }
 });
 
@@ -720,98 +814,6 @@ $('exportBtn').addEventListener('click', () => {
   a.download = `lightning_guard_faults_${new Date().toISOString().slice(0,10)}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
-});
-
-/* ============================================================
-   CHART.JS — FIXED SCALING & RENDERING
-============================================================ */
-const MAX_POINTS = 30;
-const labels = [], tempData = [], humData = [];
-const ctx = document.getElementById('trendChart').getContext('2d');
-Chart.defaults.color = '#a9b4d6';
-Chart.defaults.font.family = "'Inter', sans-serif";
-
-const chart = new Chart(ctx, {
-  type: 'line',
-  data: {
-    labels,
-    datasets: [
-      {
-        label: 'Temperature (°C)',
-        data: tempData,
-        borderColor: '#4f8cff',
-        backgroundColor: 'rgba(79,140,255,0.15)',
-        tension: 0.35, fill: true, pointRadius: 0, borderWidth: 2
-      },
-      {
-        label: 'Humidity (%)',
-        data: humData,
-        borderColor: '#22c55e',
-        backgroundColor: 'rgba(34,197,94,0.12)',
-        tension: 0.35, fill: true, pointRadius: 0, borderWidth: 2
-      }
-    ]
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    animation: false, // <-- Disable animation so lines snap instantly when data arrives
-    interaction: { intersect: false, mode: 'index' },
-    plugins: {
-      legend: {
-        position: 'top',
-        align: 'end',
-        labels: { boxWidth: 12, boxHeight: 12, padding: 16, font: { size: 12, weight: '600' } }
-      },
-      tooltip: {
-        backgroundColor: '#121a2e', borderColor: '#2a3660', borderWidth: 1,
-        padding: 10, titleFont: { size: 12 }, bodyFont: { size: 12 }
-      }
-    },
-    scales: {
-      x: {
-        grid: { color: 'rgba(42,54,96,0.4)' },
-        ticks: { maxTicksLimit: 6, font: { size: 10 } }
-      },
-      y: {
-        grid: { color: 'rgba(42,54,96,0.4)' },
-        beginAtZero: true,
-        min: 0,       // <-- Force 0-100 range so lines have room to draw
-        max: 100,     // <-- Works for temp (0-50) + humidity (0-100)
-        ticks: { font: { size: 10 } }
-      }
-    }
-  }
-});
-
-function chartPush(t, h) {
-  if (t == null || h == null) return;
-  const label = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' });
-  labels.push(label); tempData.push(Number(t)); humData.push(Number(h));
-  
-  // Keep max 30 points
-  while (labels.length > MAX_POINTS) { 
-    labels.shift(); tempData.shift(); humData.shift(); 
-  }
-  chart.update('none'); // 'none' forces instant draw
-}
-
-/* ============================================================
-   TEST GRAPH BUTTON (Generates fake data to prove graph works)
-============================================================ */
-$('testDataBtn').addEventListener('click', () => {
-  pushEvent('🧪 Generated test data for graph');
-  let t = 25; let h = 60;
-  for (let i = 0; i < 15; i++) {
-    t += (Math.random() * 2 - 0.5);
-    h += (Math.random() * 4 - 1);
-    // Force chart to draw with fake data
-    const label = new Date(Date.now() - (15 - i) * 2000).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' });
-    labels.push(label); 
-    tempData.push(t); 
-    humData.push(h);
-  }
-  chart.update('none');
 });
 
 /* ============================================================
